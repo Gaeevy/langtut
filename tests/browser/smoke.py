@@ -7,6 +7,7 @@ from types import SimpleNamespace
 from urllib.parse import parse_qs, urlsplit
 
 import pytest
+from flask import Flask
 from playwright.sync_api import Page, Route, expect, sync_playwright
 from werkzeug.serving import make_server
 
@@ -16,15 +17,28 @@ from app.models import VerbPracticeContext
 from app.services.auth_manager import auth_manager
 from app.services.google_oauth import GoogleOAuthService
 from app.services.verbs_service import PERSON_LABELS, VerbsService
+from scripts.demo.website import demo_app
 
 
 @pytest.fixture
-def origin(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, google_oauth: GoogleOAuthService
-) -> Iterator[str]:
+def website(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    google_oauth: GoogleOAuthService,
+    request: pytest.FixtureRequest,
+) -> Iterator[Flask]:
+    if getattr(request, "param", None) == "demo":
+        with demo_app(tmp_path) as app:
+            yield app
+        return
     monkeypatch.setattr(config, "session_file_dir", str(tmp_path))
     monkeypatch.setattr(config, "allowed_hosts", ["127.0.0.1"])
-    server = make_server("127.0.0.1", 0, create_app(google_oauth=google_oauth), threaded=True)
+    yield create_app(google_oauth=google_oauth)
+
+
+@pytest.fixture
+def origin(website: Flask) -> Iterator[str]:
+    server = make_server("127.0.0.1", 0, website, threaded=True)
     origin = f"http://127.0.0.1:{server.server_port}"
     thread = Thread(target=server.serve_forever)
     thread.start()
@@ -42,10 +56,38 @@ def page(origin: str) -> Iterator[Page]:
         browser = playwright.chromium.launch()
         page = browser.new_page(service_workers="block", timezone_id="UTC")
         page.set_default_timeout(5000)
+        # CI can take longer to load all page assets than to perform a UI action.
+        page.set_default_navigation_timeout(15000)
         page.route("**/*", lambda route: route.abort())
         page.route(f"{origin}/**", lambda route: route.continue_())
         yield page
         browser.close()
+
+
+@pytest.mark.parametrize("website", ["demo"], indirect=True)
+def test_demo_study_review_and_listening(page: Page, origin: str) -> None:
+    page.goto(origin)
+    page.locator(".study-btn").first.click()
+    page.locator(".pick-one-btn").first.click()
+    expect(page.locator("#next-card-btn")).to_be_visible()
+    page.reload()
+    expect(page.locator(".feedback-card")).to_be_visible()
+    page.goto(origin)
+    page.locator(".review-btn").first.click()
+    page.locator(".language-card").click()
+    page.locator("#review-remembered-btn").click()
+    expect(page).to_have_url(f"{origin}/review/card")
+    page.goto(origin)
+    # CI blocks Bootstrap's CDN, so start at the modal's listening handler.
+    page.evaluate("window.listeningManager.startListening('No café')")
+    page.locator("#startListeningBtn").click()
+    page.wait_for_function("window.ttsManager.currentAudio?.currentTime > 0")
+    page.locator("#pauseResumeBtn").click()
+    expect(page.locator("#pauseResumeBtn")).to_contain_text("Resume")
+    page.locator("#pauseResumeBtn").click()
+    expect(page.locator("#pauseResumeBtn")).to_contain_text("Pause")
+    page.locator("#listeningModal").dispatch_event("hidden.bs.modal")
+    page.wait_for_function("!window.listeningManager.isPlaying")
 
 
 def test_sign_in_redirect(page: Page, origin: str) -> None:
@@ -112,11 +154,11 @@ def test_home_layouts(page: Page, origin: str, monkeypatch: pytest.MonkeyPatch, 
         get_all_spreadsheets=lambda: [],
     )
     monkeypatch.setattr(type(auth_manager), "user", property(lambda self: user))
-    page.reload()
+    page.reload(wait_until="domcontentloaded")
     expect(page.get_by_role("link", name="Practice irregular verbs")).to_be_visible()
     expect(page.get_by_role("button", name="Connect Google Sheets")).to_be_visible()
     user.google_sheets_connection = True
-    page.reload()
+    page.reload(wait_until="domcontentloaded")
     page.locator(".sheet-guide summary").click()
     expect(page.get_by_text("for progress", exact=False)).to_be_visible()
     assert page.evaluate("document.documentElement.scrollWidth") == width
@@ -129,7 +171,7 @@ def test_home_layouts(page: Page, origin: str, monkeypatch: pytest.MonkeyPatch, 
         name="Português" * 8, card_count=3, average_level=1, cards_to_review=lambda due: [1]
     )
     monkeypatch.setattr("app.routes.index.read_all_card_sets", lambda *args, **kwargs: [tab])
-    page.reload()
+    page.reload(wait_until="domcontentloaded")
     expect(page.locator(".set-actions .btn")).to_have_count(3)
     expect(page.locator(".activity dd")).to_have_text(["14", "15", "65", "332"])
     expect(page.locator(".activity-streak")).to_have_text("2-day streak")

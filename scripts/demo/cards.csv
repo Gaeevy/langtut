@@ -1,0 +1,13 @@
+sheet,id,word,translation,equivalent,example,example_translation,shown,correct,level,last_shown
+No café,1,café,кофе,coffee,Quero um café.,Я хочу кофе.,3,2,2,2020-01-01 10:00:00
+No café,2,água,вода,water,A água está fria.,Вода холодная.,5,4,3,2020-01-01 10:00:00
+No café,3,pão,хлеб,bread,O pão está quente.,Хлеб горячий.,7,6,5,2020-01-01 10:00:00
+No café,4,leite,молоко,milk,Bebo leite de manhã.,Я пью молоко утром.,0,0,0,
+No café,5,conta,счёт,bill,"A conta, por favor.","Счёт, пожалуйста.",0,0,0,
+No café,6,mesa,стол,table,A mesa está livre.,Стол свободен.,0,0,0,
+Na cidade,7,rua,улица,street,A rua é estreita.,Улица узкая.,2,1,1,2020-01-01 10:00:00
+Na cidade,8,praça,площадь,square,Vamos até à praça.,Идём на площадь.,4,3,2,2020-01-01 10:00:00
+Na cidade,9,comboio,поезд,train,O comboio chegou.,Поезд прибыл.,6,5,4,2020-01-01 10:00:00
+Na cidade,10,ponte,мост,bridge,A ponte é antiga.,Мост старый.,0,0,0,
+Na cidade,11,jardim,сад,garden,Há flores no jardim.,В саду есть цветы.,0,0,0,
+Na cidade,12,autocarro,автобус,bus,Estou à espera do autocarro.,Я жду автобус.,0,0,0,

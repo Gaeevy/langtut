@@ -51,6 +51,7 @@ Thumbs.db
 /docs/credentials.md
 
 # Database files
+/data/demo/
 data/app.db
 data/*.db
 *.sqlite

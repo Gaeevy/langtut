@@ -56,6 +56,7 @@
                 >
                     <i class="bi bi-gear-fill" aria-hidden="true"></i>
                 </a>
+                {% if not config.LOCAL_DEMO %}
                 <a
                     href="{% if active %}https://docs.google.com/spreadsheets/d/{{ active.spreadsheet_id }}{% else %}#{% endif %}"
                     class="btn btn-outline-primary btn-sm spreadsheet-toolbar-icon-btn {% if not active %}d-none{% endif %}"
@@ -66,6 +67,7 @@
                 >
                     <i class="bi bi-box-arrow-up-right" aria-hidden="true"></i>
                 </a>
+                {% endif %}
             </div>
         </div>
         <div id="spreadsheet-toolbar-status" class="form-text small mt-1 spreadsheet-toolbar-status" aria-live="polite"></div>

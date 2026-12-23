@@ -21,6 +21,27 @@ Setup installs the [pinned Python version](.python-version) through uv, locked
 dependencies and Git hooks.
 [Automated checks](docs/testing.md#checks) work without Google credentials.
 
+## Develop without Google
+
+After setup, run `mise exec -- task demo` and open [the local demo](http://127.0.0.1:8081/).
+The app signs you in automatically. Try **Study**, **Review**, **Listen** and
+irregular verbs. Listen plays a high tone for a word and a lower tone for an
+example. The browser still loads Bootstrap and icons from jsDelivr.
+
+The demo ignores `.secrets.toml`, `.env` and inherited `LANGTUT_*` settings.
+It saves progress and settings in `data/demo/demo.db` and keeps sessions in
+`data/demo/sessions/`. Python changes reload automatically. A fresh launch
+starts a new browser session and keeps saved progress.
+
+- Use `task demo -- --port 8082` if the default port is busy.
+- Stop the server before running `task demo -- --reset`. This replaces the
+  demo database with the original verbs and [sample cards](scripts/demo/cards.csv).
+  Use the same command after editing the CSV.
+
+The [demo launcher](scripts/demo/__main__.py) serves Flask on loopback only.
+It skips MCP and is excluded from the production image. Use the regular app
+below for Google sign-in, live Sheets and speech verification.
+
 ## Run the app
 
 For a new checkout, create the local configuration once.

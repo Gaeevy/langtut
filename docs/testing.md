@@ -15,7 +15,7 @@ tools are on PATH. Otherwise prefix commands with `mise exec --`, including
 | `task test:coverage` | Report missing lines and branches under `app/` for the default suite |
 | `task format` | Apply Ruff formatting |
 | `task check:docs` | Check links in README, AGENTS and public guides |
-| `task test:browser` | Chromium sign-in, responsive layouts and verb practice |
+| `task test:browser` | Chromium sign-in, layouts, verbs, Study, Review and Listen |
 | `task test:container` | Local Docker build, file exclusions and Railway healthcheck |
 
 Use the narrowest relevant tests first. The default suite uses synthetic Google
@@ -56,7 +56,13 @@ redirect and identity scopes without contacting the provider.
 At 320 and 1280 CSS pixels it exercises sign-in, disconnected Sheets, setup and
 an active sheet with a long worksheet name. A separate exercise checks all five
 verb forms, the live score and a failed progress save followed by a retry.
-External assets are blocked in CI. Use the [consent checklist](deployment.md#sign-in-and-sheets-consent-verification) for live OAuth.
+The [local demo](../README.md#develop-without-google) scenario uses a temporary
+database. It submits a Study answer, reloads feedback, flips a Review card and
+checks playback, pause, resume and stop. External assets are blocked, so the
+test starts the listening handler directly and simulates Bootstrap's close event.
+[Demo route tests](../tests/test_demo.py) also check form and AJAX answers,
+progress after restart, reset and local-only startup.
+Use the [consent checklist](deployment.md#sign-in-and-sheets-consent-verification) for live OAuth.
 
 The [Docker test](../scripts/test-container.sh) needs a running Docker daemon.
 It builds from a disposable directory with dummy local files and starts a

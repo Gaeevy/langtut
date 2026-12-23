@@ -44,12 +44,15 @@ _environment = resolve_environment()
 logger.info(f"Detected environment: {_environment}")
 
 # Load settings from TOML files
+_public_only = (
+    _environment == Environment.LOCAL and os.getenv("LANGTUT_PUBLIC_SETTINGS_ONLY") == "1"
+)
 _settings = Dynaconf(
     envvar_prefix="LANGTUT",
-    settings_files=["settings.toml", ".secrets.toml"],
+    settings_files=["settings.toml"] if _public_only else ["settings.toml", ".secrets.toml"],
     environments=True,
     env=_environment,
-    load_dotenv=True,
+    load_dotenv=not _public_only,
 )
 
 

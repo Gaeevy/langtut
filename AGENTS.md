@@ -17,6 +17,10 @@ for other topics and proposals.
 | MCP | [Tool contract](docs/mcp.md#tool-contract) |
 | CI or deployment | [CI](docs/testing.md#continuous-integration) · [Deployment](docs/deployment.md#runtime-and-configuration) |
 
+For local feature work, start with [task demo](README.md#develop-without-google).
+Exercise the changed flow in the browser with sample data. Use live services
+only when the task needs the real integration.
+
 Work on a feature branch. Use Task or `uv run --locked` with the pinned tools.
 Do not invoke bare Python, pip or pytest. Keep setup in README and checks in
 the testing guide. Update the owning guide and index when workflows change.

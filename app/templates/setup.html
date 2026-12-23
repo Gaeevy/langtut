@@ -5,8 +5,13 @@
 <section class="setup-panel">
     {% if sheets_connected %}
         <h1>Set Up Your Learning Spreadsheet</h1>
+        {% if config.LOCAL_DEMO %}
+        <p>Paste <code>{{ config.LOCAL_SHEET_ID }}</code> to restore the sample spreadsheet.</p>
+        {% else %}
         <p>Paste a Google Sheets link or ID. Each worksheet becomes a vocabulary set.</p>
+        {% endif %}
         {% include "_spreadsheet_toolbar.html" %}
+        {% if not config.LOCAL_DEMO %}
         <details class="sheet-guide">
             <summary>How to prepare a spreadsheet</summary>
             <p>Put headings in row 1. Start each card with a unique number in column A.
@@ -22,6 +27,7 @@
             <p>Leave G–J for progress. Use a spreadsheet you can edit with the connected account.</p>
             <a href="https://docs.google.com/spreadsheets/create" target="_blank" rel="noopener noreferrer">Create a Google Sheet ↗</a>
         </details>
+        {% endif %}
     {% else %}
         <h1>Start practicing</h1>
         <p>Irregular verbs are ready to practice without a spreadsheet.</p>

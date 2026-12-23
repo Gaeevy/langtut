@@ -16,6 +16,10 @@ tasks:
     desc: Check installed tools and Python constraints
     cmd: uv run --locked python scripts/check_toolchain.py
 
+  demo:
+    desc: Run the local practice app with sample data and no Google account
+    cmd: uv run --locked python -m scripts.demo {{.CLI_ARGS}}
+
   dev:
     desc: Run Flask and MCP with local reload
     cmd: uv run --locked python serve.py --reload
