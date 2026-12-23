@@ -1,6 +1,7 @@
 """Irregular verbs API routes."""
 
 from typing import Any
+from uuid import UUID, uuid4
 
 from flask import Blueprint, jsonify, request
 from pydantic import ValidationError
@@ -8,6 +9,7 @@ from pydantic import ValidationError
 from app.config import config
 from app.import_verbs import upsert_from_import_payload
 from app.models import VerbImportRequest
+from app.services.activity import PracticeRun
 from app.services.auth_manager import auth_manager
 from app.services.verbs_service import VerbsService
 
@@ -89,7 +91,17 @@ def save_progress() -> tuple[dict[str, Any], int] | dict[str, Any]:
     if not user:
         return jsonify({"success": False, "error": "Unauthorized"}), 401
 
+    try:
+        activity_id = UUID(str(data["activity_id"])).hex if "activity_id" in data else uuid4().hex
+    except ValueError:
+        return jsonify({"success": False, "error": "Invalid activity ID"}), 400
     service.mark_practice_completed(
+        run=PracticeRun(
+            session_id=activity_id,
+            set_id=f"{tense_id}:{infinitive_id}",
+            set_name=f"{context.infinitive} · {context.tense}",
+        ),
+        offset=request.cookies.get("practice_offset"),
         user_id=user.id,
         tense_id=tense_id,
         infinitive_id=infinitive_id,

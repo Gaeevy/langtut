@@ -1,6 +1,7 @@
 """Irregular verbs routes."""
 
 import logging
+from uuid import uuid7
 
 from flask import Blueprint, redirect, render_template, request, url_for
 
@@ -61,6 +62,7 @@ def practice(tense_id: int, infinitive_id: int):
 
     return render_template(
         "verbs/practice.html",
+        activity_id=uuid7().hex,
         context=context,
         person_order=[1, 2, 3, 4, 5],
         person_labels=context.person_labels,

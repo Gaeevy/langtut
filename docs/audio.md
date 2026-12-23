@@ -105,6 +105,12 @@ Sequential playback of all cards in a vocabulary tab:
 3. After all cards: increment loop counter, Fisher-Yates reshuffle, repeat
 4. Operation tokens prevent ghost playback from stale sessions
 
+After the word and example finish, the player posts cumulative daily counts to
+`/api/cards/listening/progress` without blocking playback. The session ID comes
+from the cards response. Each snapshot includes previous completions, so a later
+update can recover a lost request. Older snapshots cannot reduce the total.
+Closing the player refreshes [practice activity](architecture.md#practice-activity).
+
 Controls: pause/resume, progress bar, loop counter, modal close stops everything.
 
 ## Key Files
@@ -143,7 +149,7 @@ Automated tests cover templates and static JS contracts; they cannot prove iOS C
 
 1. Learn: open a card, submit an answer — word and example audio play on feedback without clicking the speaker.
 2. Tap the speaker button on feedback — audio plays again.
-3. Home: open Listen for a tab — start playback, pause, resume, close modal — no audio continues after close.
+3. Home: open Listen for a tab — start playback, pause, resume, close modal — no audio continues after close. Check that the calendar counts completed pairs only.
 
 **iOS Safari**
 

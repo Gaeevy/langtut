@@ -6,6 +6,7 @@ from types import SimpleNamespace
 
 import pytest
 
+from app.database import PracticeSession, utc_now
 from app.services.auth_manager import auth_manager
 
 
@@ -107,6 +108,7 @@ def test_get_cards_returns_filtered_shuffled_payload(client, monkeypatch):
         "cards",
         "total_count",
         "original_count",
+        "activity_id",
     }
     assert payload["success"] is True
     assert payload["tab_name"] == "Daily"
@@ -134,3 +136,32 @@ def test_get_cards_handles_unexpected_exception(client, monkeypatch):
     assert set(payload.keys()) == {"success", "error"}
     assert payload["success"] is False
     assert "Failed to fetch cards" in payload["error"]
+
+
+def test_listening_progress_is_scoped_and_retryable(client, database_app, monkeypatch):
+    _patch_auth(monkeypatch, authenticated=True)
+    cards = SimpleNamespace(name="Daily", gid=0, cards=[_card(1, "a", "b"), _card(2, "c", "d")])
+    monkeypatch.setattr(
+        "app.services.listening_cards_service.read_card_set", lambda **kwargs: cards
+    )
+    data = client.get("/api/cards/Daily").get_json()
+    today = utc_now().date().isoformat()
+    endpoint = "/api/cards/listening/progress"
+    activity = f"/api/cards/activity/{today}"
+    progress = {"session_id": data["activity_id"], "items": 3, "cards": 2, "day": today}
+    assert client.get(activity).get_json()["sessions"] == []
+    for invalid in [{"cards": 3}, {"items": 1}, {"cards": True}, {"day": "bad"}, {"items": 0}]:
+        assert client.post(endpoint, json=progress | invalid).status_code == 400
+    assert client.post(endpoint, json=progress | {"session_id": "0" * 32}).status_code == 404
+    for items in (3, 3, 2):
+        assert client.post(endpoint, json=progress | {"items": items}).status_code == 200
+    assert client.get(activity).get_json()["sessions"] == [
+        {"mode": "listen", "name": "Daily", "items": 3, "cards": 2, "correct": None}
+    ]
+    with database_app.app_context():
+        session = PracticeSession.query.one()
+        assert session.set_id == "sheet-1:0"
+        assert session.started_at <= session.last_activity_at
+    monkeypatch.setattr(type(auth_manager), "user", property(lambda self: SimpleNamespace(id=8)))
+    assert client.get(activity).get_json()["sessions"] == []
+    assert client.post(endpoint, json=progress).status_code == 404

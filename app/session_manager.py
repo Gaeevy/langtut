@@ -24,6 +24,8 @@ class SessionKeys(Enum):
     USER_GOOGLE_ID = "user.google_id"
 
     # Learning namespace - Flashcard session state
+    LEARNING_ACTIVITY = "learning.activity"
+    LEARNING_LAST_COUNTED = "learning.last_counted"
     LEARNING_CARDS = "learning.cards"
     LEARNING_CURRENT_INDEX = "learning.current_index"
     LEARNING_ANSWERS = "learning.answers"
@@ -49,10 +51,13 @@ class SessionKeys(Enum):
     LEARNING_FINALIZED = "learning.finalized"  # End-of-session outcomes applied exactly once
 
     # Review namespace - Review mode session state
+    REVIEW_ACTIVITY = "review.activity"
     REVIEW_CARDS = "review.cards"
     REVIEW_CURRENT_INDEX = "review.current_index"
     REVIEW_ACTIVE_TAB = "review.active_tab"
     REVIEW_SHEET_GID = "review.sheet_gid"
+
+    LISTENING_RUNS = "listening.runs"
 
     # TTS namespace
     TARGET_LANGUAGE = "tts.target_language"

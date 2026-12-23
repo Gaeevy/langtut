@@ -64,6 +64,36 @@ Both form submission and AJAX are supported. AJAX renders feedback in the curren
 page so playback can use the submit gesture. [Audio](audio.md) owns browser playback,
 cache behavior, and the physical-device checklist.
 
+## Practice activity
+
+The home calendar counts exercises across all spreadsheets for the signed-in user.
+SQLite creates `practice_sessions` at startup through `db.create_all()`. Existing
+counters cannot reconstruct past dates, so history starts with the first recorded exercise.
+
+- Study counts each accepted task once, including mistakes. A requeued task is a new attempt.
+- Review counts each accepted choice. If the last choice fails to save, it counts on successful retry.
+- Verbs counts one completed conjugation on **Next**. The page supplies a unique ID so
+  retries update both the interaction and activity only once.
+- [Listen](audio.md#listening-mode) counts every completed word and example pair,
+  including repeat plays. Prefetch, errors and interrupted cards do not count.
+
+Study and Review update session totals immediately, independently of later Sheets saves.
+Sessions store their start time, last activity, set ID and name at practice time.
+The browser supplies its UTC offset in the `practice_offset` cookie. Missing or invalid
+offsets default to UTC. A session crossing local midnight has a separate row for each day.
+
+Summary totals use raw counts. Only the calendar colors use weights. Study adds 1 point,
+Review and Verbs add 0.5 each, and Listen adds 0.1. Any activity colors the day.
+Darker shades start at 10, 25 and 50 points. A streak includes consecutive active
+days ending today or yesterday. Select a day or use the arrow keys to see sessions
+in start order. Distinct card counts exclude repeats within each session and day.
+
+For a development database created with the earlier preview of `practice_sessions`,
+back up the database and add any missing nullable columns before startup using
+`ALTER TABLE practice_sessions ADD COLUMN` with `set_id VARCHAR(256)`, `set_name TEXT`
+and `cards_count INTEGER` separately. Leave old values null. Older aggregate counters
+cannot identify the sets or distinct cards. Databases without the table need no migration.
+
 ## Identity, sessions, and Sheets access
 
 ```text

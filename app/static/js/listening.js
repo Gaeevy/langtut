@@ -322,6 +322,7 @@ class ListeningManager {
      * Continue listening session after audio unlock (or desktop start)
      */
     async continueAfterUnlock() {
+        const token = this.currentOperationToken;
         try {
             // Verify we're still in the right session (user might have switched tabs)
             if (!this.tabName || !this.currentSession) {
@@ -342,11 +343,13 @@ class ListeningManager {
             }
 
             // Verify we're still in the same session
-            if (this.currentSession !== this.tabName) {
+            if (token !== this.currentOperationToken || this.currentSession !== this.tabName) {
                 console.log('⚠️ Session changed during card loading, aborting');
                 return;
             }
 
+            this.activityId = data.activity_id;
+            this.listeningDays = new Map();
             this.cards = data.cards;
             this.tabName = data.tab_name;
             this.sheetGid = data.sheet_gid;
@@ -440,7 +443,7 @@ class ListeningManager {
             console.log(`🎵 Starting card ${this.currentCardIndex + 1} with token ${operationToken}`);
 
             // Load and play current card audio on-demand
-            await this.playCardAudioJustInTime(card, operationToken);
+            const completed = await this.playCardAudioJustInTime(card, operationToken);
 
             // Verify token is still valid after playing
             if (operationToken !== this.currentOperationToken) {
@@ -453,6 +456,8 @@ class ListeningManager {
                 console.log('⚠️ Session changed during card playback');
                 return;
             }
+
+            if (completed) this.reportCompletion(card.id);
 
             // Move to next card
             this.currentCardIndex++;
@@ -490,6 +495,25 @@ class ListeningManager {
                 console.log(`🚫 Ignoring error from cancelled operation: ${operationToken} vs ${this.currentOperationToken}`);
             }
         }
+    }
+
+    reportCompletion(cardId) {
+        const now = new Date();
+        syncPracticeOffset();
+        const day = new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+        const progress = this.listeningDays.get(day) || {items: 0, cards: new Set()};
+        this.listeningDays.set(day, progress);
+        progress.items++;
+        progress.cards.add(cardId);
+        const body = JSON.stringify({
+            session_id: this.activityId, day, items: progress.items, cards: progress.cards.size,
+        });
+        // The next snapshot also includes any earlier completions lost in transit.
+        progress.pending = fetch("/api/cards/listening/progress", {
+            method: "POST", headers: {"Content-Type": "application/json"}, body, keepalive: true,
+        }).then(response => {
+            if (!response.ok) throw new Error("Listen progress rejected");
+        }).catch(error => console.warn("Could not save listening progress", error));
     }
 
     /**
@@ -536,7 +560,7 @@ class ListeningManager {
                 return;
             }
 
-            if (!audioData) {
+            if (!audioData?.word?.audio_base64 || !audioData.example?.audio_base64) {
                 throw new Error('Failed to load card audio');
             }
 
@@ -573,20 +597,8 @@ class ListeningManager {
                 return;
             }
 
-            // Play example when present
-            if (audioData.example && audioData.example.audio_base64) {
-                console.log(`🎤 Playing example: "${card.example}" (token: ${operationToken})`);
-                const exampleBase64Preview = audioData.example.audio_base64.substring(0, 10);
-                console.log(`🎵 Example audio: [${exampleBase64Preview}...]`);
-                await window.ttsManager.playAudio(audioData.example.audio_base64);
-            }
-
-            // Final token check
-            if (operationToken === this.currentOperationToken) {
-                console.log(`✅ Completed card: "${card.word}" (token: ${operationToken})`);
-            } else {
-                console.log(`🚫 Card completed but token expired: "${card.word}" (${operationToken} vs ${this.currentOperationToken})`);
-            }
+            await window.ttsManager.playAudio(audioData.example.audio_base64);
+            return operationToken === this.currentOperationToken;
 
         } catch (error) {
             // Only log error if token is still valid
@@ -718,6 +730,7 @@ class ListeningManager {
         if (!this.isPlaying) return;
 
         this.isPaused = true;
+        this.currentOperationToken = ++this.operationToken;
 
         // Just stop current audio, not all audio during pause
         if (window.ttsManager && window.ttsManager.currentAudio) {
@@ -756,7 +769,13 @@ class ListeningManager {
      * Stop playback completely (called when modal is closed)
      */
     stopPlayback() {
-        console.log('🛑 Stopping playback and cleaning up session');
+        this.currentOperationToken = ++this.operationToken;
+        for (const [day, progress] of this.listeningDays || []) {
+            progress.pending.then(() => document.dispatchEvent(
+                new CustomEvent("practice-updated", {detail: day})
+            ));
+        }
+        this.listeningDays = null;
 
         this.isPlaying = false;
         this.isPaused = false;
