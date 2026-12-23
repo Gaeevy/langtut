@@ -101,5 +101,10 @@ runs for the same pull request. Three jobs run independently. They execute
 `task check`, `task test:browser` and `task test:container`.
 The aggregate `ci-passed` job requires all three to succeed.
 
+GitHub branch protection requires `ci-passed` from GitHub Actions for merges
+into `master`, including merges by administrators. If the branch falls behind
+`master`, update it and wait for CI to pass again. If you rename the aggregate
+job, update the required check in the repository settings too.
+
 The workflow has read-only repository access. Each push to `master` gets
 its own run for [Railway autodeploys](deployment.md#github-autodeploys).
