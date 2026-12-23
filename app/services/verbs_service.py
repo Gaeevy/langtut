@@ -6,6 +6,7 @@ from sqlalchemy import and_
 
 from app.database import UserVerbInteraction, VerbForm, VerbInfinitive, VerbTense, db
 from app.models import VerbPracticeContext, VerbPracticeResult
+from app.services.activity import PracticeRun, add_verb_completion
 
 PERSON_LABELS: dict[int, str] = {
     1: "eu",
@@ -150,8 +151,18 @@ class VerbsService:
             return None
         return {"id": rows.id, "value": rows.value}
 
-    def mark_practice_completed(self, user_id: int, tense_id: int, infinitive_id: int) -> None:
+    def mark_practice_completed(
+        self,
+        user_id: int,
+        tense_id: int,
+        infinitive_id: int,
+        *,
+        run: PracticeRun | None = None,
+        offset: str | None = None,
+    ) -> None:
         """Upsert last_shown timestamp for completed infinitive+tense practice."""
+        if not add_verb_completion(user_id, run or PracticeRun(), offset):
+            return
         interaction = UserVerbInteraction.query.filter_by(
             user_id=user_id,
             tense_id=tense_id,

@@ -163,6 +163,7 @@
                         infinitive_id: infinitiveId,
                         tense_id: tenseId,
                         completed: true,
+                        activity_id: root.dataset.activityId,
                     }),
                 })
                     .then(function (response) {

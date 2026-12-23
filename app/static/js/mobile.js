@@ -1,3 +1,9 @@
+// Keep local practice dates consistent across form submissions and AJAX.
+function syncPracticeOffset() {
+    document.cookie = `practice_offset=${new Date().getTimezoneOffset()}; Path=/; SameSite=Lax`;
+}
+syncPracticeOffset();
+
 // Mobile-specific JavaScript functionality
 
 class MobileEnhancements {

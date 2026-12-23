@@ -8,6 +8,7 @@ import logging
 
 from flask import Blueprint, jsonify, redirect, render_template, request, url_for
 
+from app.services.activity import PracticeMode, PracticeRun, record_answer
 from app.services.auth_manager import auth_manager
 from app.services.learning.learn_service import LearnService
 from app.session_manager import SessionKeys, SessionManager
@@ -93,6 +94,12 @@ def start(tab_name: str):
         logger.warning(f"Failed to start learn session: {result.error}")
         return redirect(url_for("index.home"))
 
+    run = PracticeRun(
+        set_name=tab_name,
+        set_id=f"{spreadsheet_id}:{SessionManager.get(SessionKeys.LEARNING_SHEET_GID)}",
+    )
+    SessionManager.set(SessionKeys.LEARNING_ACTIVITY, run.model_dump())
+    SessionManager.remove(SessionKeys.LEARNING_LAST_COUNTED)
     _set_target_language_from_active_spreadsheet(user)
 
     logger.info(f"Learn session started: {result.card_count} cards, {result.task_count} tasks")
@@ -155,6 +162,21 @@ def answer():
             return jsonify({"success": False, "error": result.error})
         logger.warning(f"Answer processing failed: {result.error}")
         return redirect(url_for("index.home"))
+
+    task_index = SessionManager.get(SessionKeys.LEARNING_TASK_INDEX, 0)
+    if SessionManager.get(SessionKeys.LEARNING_LAST_COUNTED) != task_index:
+        run = PracticeRun.model_validate(SessionManager.get(SessionKeys.LEARNING_ACTIVITY, {}))
+        answers = SessionManager.get(SessionKeys.LEARNING_ANSWERS, [])
+        record_answer(
+            auth_manager.user.id,
+            PracticeMode.STUDY,
+            run,
+            result.is_correct,
+            request.cookies.get("practice_offset"),
+            answers[-1]["card_index"] if answers else task_index,
+        )
+        SessionManager.set(SessionKeys.LEARNING_ACTIVITY, run.model_dump())
+        SessionManager.set(SessionKeys.LEARNING_LAST_COUNTED, task_index)
 
     if is_ajax:
         context = service.get_current_card_context()

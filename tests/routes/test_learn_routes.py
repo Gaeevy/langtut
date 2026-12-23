@@ -6,7 +6,10 @@ from types import SimpleNamespace
 
 import pytest
 
+from app.database import PracticeSession
 from app.services.auth_manager import auth_manager
+
+pytestmark = pytest.mark.usefixtures("database_app")
 
 
 def _set_authenticated_user(monkeypatch, spreadsheet_id: str = "sheet-123") -> None:
@@ -15,7 +18,9 @@ def _set_authenticated_user(monkeypatch, spreadsheet_id: str = "sheet-123") -> N
     monkeypatch.setattr(
         type(auth_manager),
         "user",
-        property(lambda self: SimpleNamespace(get_active_spreadsheet_id=lambda: spreadsheet_id)),
+        property(
+            lambda self: SimpleNamespace(id=7, get_active_spreadsheet_id=lambda: spreadsheet_id)
+        ),
     )
 
 
@@ -76,6 +81,8 @@ def test_answer_ajax_returns_feedback_payload(client, monkeypatch, is_correct: b
     }
     assert payload["success"] is True
     assert payload["correct"] is is_correct
+    with client.application.app_context():
+        assert PracticeSession.query.one().correct_count == int(is_correct)
     assert set(payload["card"].keys()) == {
         "word",
         "translation",
@@ -108,3 +115,9 @@ def test_answer_form_redirects_by_outcome(client, monkeypatch, process_result, e
     response = client.post("/learn/answer", data={"user_answer": "guess"})
     assert response.status_code == 302
     assert response.headers["Location"].endswith(expected_path)
+    client.post("/learn/answer", data={"user_answer": "guess"})
+    with client.application.app_context():
+        if process_result.success:
+            assert PracticeSession.query.one().items_count == 1
+        else:
+            assert PracticeSession.query.count() == 0

@@ -40,7 +40,7 @@ def origin(
 def page(origin: str) -> Iterator[Page]:
     with sync_playwright() as playwright:
         browser = playwright.chromium.launch()
-        page = browser.new_page(service_workers="block")
+        page = browser.new_page(service_workers="block", timezone_id="UTC")
         page.set_default_timeout(5000)
         page.route("**/*", lambda route: route.abort())
         page.route(f"{origin}/**", lambda route: route.continue_())
@@ -69,13 +69,41 @@ def test_sign_in_redirect(page: Page, origin: str) -> None:
     assert params["state"]
 
 
-@pytest.mark.parametrize("width", [320, 1280])
+@pytest.mark.parametrize("width", [320, 390, 1280])
 def test_home_layouts(page: Page, origin: str, monkeypatch: pytest.MonkeyPatch, width: int) -> None:
     page.set_viewport_size({"width": width, "height": 800})
     page.goto(origin)
     expect(page.get_by_role("link", name="Sign in with Google")).to_be_in_viewport()
     assert page.evaluate("document.documentElement.scrollWidth") == width
 
+    page.clock.set_fixed_time("2026-12-23T12:00:00Z")
+    monkeypatch.setattr(
+        "app.routes.index.daily_activity",
+        lambda user_id: {
+            "2026-12-23": {"study": 12, "review": 2},
+            "2026-12-22": {"verbs": 1},
+            "2026-12-16": {"study": 50},
+            "2026-11-23": {"review": 25},
+            "2026-11-22": {"listen": 99},
+            "2026-11-21": {"listen": 100},
+            "2026-11-20": {"verbs": 19, "listen": 5},
+            "2026-11-19": {"verbs": 19},
+        },
+    )
+    rows = [
+        {"mode": "study", "name": "Casa e família", "items": 12, "cards": 6, "correct": 10},
+        {"mode": "review", "name": "No restaurante", "items": 2, "cards": 2, "correct": 1},
+    ]
+    page.route(
+        f"{origin}/api/cards/activity/2026-12-23",
+        lambda route: route.fulfill(json={"sessions": rows}),
+    )
+    page.route(
+        f"{origin}/api/cards/activity/2026-12-22",
+        lambda route: route.fulfill(
+            json={"sessions": [{"mode": "verbs", "name": "dar · presente", "items": 1}]}
+        ),
+    )
     sheet = SimpleNamespace(spreadsheet_id="demo", spreadsheet_name="Practice", is_active=True)
     user = SimpleNamespace(
         id=1,
@@ -103,7 +131,23 @@ def test_home_layouts(page: Page, origin: str, monkeypatch: pytest.MonkeyPatch, 
     monkeypatch.setattr("app.routes.index.read_all_card_sets", lambda *args, **kwargs: [tab])
     page.reload()
     expect(page.locator(".set-actions .btn")).to_have_count(3)
+    expect(page.locator(".activity dd")).to_have_text(["14", "15", "65", "332"])
+    expect(page.locator(".activity-streak")).to_have_text("2-day streak")
+    expect(page.locator(".activity-detail")).to_contain_text("6 cards · 10/12 correct")
+    expect(page.locator(".activity-detail")).to_contain_text("1/2 remembered")
+    for offset, level in [(-30, 2), (-31, 1), (-32, 2), (-33, 2), (-34, 1)]:
+        expect(page.locator(f'[data-offset="{offset}"]')).to_have_attribute(
+            "data-level", str(level)
+        )
+    page.evaluate("window.scrollTo(0, document.body.scrollHeight)")
+    page.locator('.activity-grid [data-offset="-1"]').click()
+    expect(page.locator(".activity-detail")).to_contain_text("Verbs · dar · presente")
+    page.keyboard.press("ArrowUp")
+    expect(page.locator(".activity-detail")).to_contain_text("No logged practice")
     assert page.evaluate("document.documentElement.scrollWidth") == width
+    if width == 390:
+        page.locator('[data-offset="0"]').click()
+        verify_listening(page, origin, rows)
     page.locator(".account-menu summary").click()
     expect(page.get_by_role("button", name="Reconnect Google Sheets")).to_be_visible()
     expect(page.get_by_role("button", name="Log out everywhere")).to_be_visible()
@@ -153,4 +197,58 @@ def test_verb_practice_retries_before_advancing(
     assert page.evaluate("document.documentElement.scrollWidth") == 320
     next_button.click()
     expect(page).to_have_url(destination)
-    assert attempts == [{"infinitive_id": 2, "tense_id": 1, "completed": True}] * 2
+    activity_id = attempts[0]["activity_id"]
+    assert len(activity_id) == 32
+    assert (
+        attempts
+        == [{"infinitive_id": 2, "tense_id": 1, "completed": True, "activity_id": activity_id}] * 2
+    )
+
+
+def verify_listening(page: Page, origin: str, rows: list[dict]) -> None:
+    """Pause mid-card, resume, complete one pair and close during the next."""
+    attempts = []
+
+    def save(route: Route) -> None:
+        attempts.append(route.request.post_data_json)
+        rows.append({"mode": "listen", "name": "Casa e família", "items": 1, "cards": 1})
+        route.fulfill(json={"success": True})
+
+    page.route(f"{origin}/api/cards/listening/progress", save)
+    page.route(
+        f"{origin}/api/cards/Daily",
+        lambda route: route.fulfill(
+            json={
+                "success": True,
+                "activity_id": "a" * 32,
+                "sheet_gid": 0,
+                "total_count": 2,
+                "tab_name": "Daily",
+                "cards": [{"id": i, "word": "olá", "example": "Olá!"} for i in [1, 2]],
+            }
+        ),
+    )
+    page.evaluate("""() => {
+        window.clips = [];
+        window.ttsManager = {
+            getCacheStats: () => ({size:0,pending:0,memoryKB:0}), resetAudioSystem() {}, waitForService: async () => true,
+            speakCard: async () => ({word:{audio_base64:"word"},example:{audio_base64:"example"}}),
+            playAudio: async value => { window.clips.push(value); },
+        };
+        return listeningManager.startListening("Daily");
+    }""")
+    page.locator("#startListeningBtn").click()
+    page.wait_for_function("clips.length === 1")
+    page.locator("#pauseResumeBtn").click()
+    assert not attempts
+    with page.expect_response(f"{origin}/api/cards/listening/progress"):
+        page.locator("#pauseResumeBtn").click()
+    page.wait_for_function("clips.length === 4")
+    page.evaluate(
+        'document.getElementById("listeningModal").dispatchEvent(new Event("hidden.bs.modal"))'
+    )
+    expect(page.locator(".activity dd").first).to_have_text("15")
+    expect(page.locator(".activity-detail")).to_contain_text("Listen · Casa e família")
+    page.evaluate("window.scrollTo(0, document.body.scrollHeight)")
+    assert attempts == [{"session_id": "a" * 32, "items": 1, "cards": 1, "day": "2026-12-23"}]
+    assert page.evaluate("window.clips") == ["word", "word", "example", "word"]

@@ -199,6 +199,24 @@ class User(db.Model):
         }
 
 
+class PracticeSession(db.Model):
+    """One study or review session per local day, or one completed verb exercise."""
+
+    __tablename__ = "practice_sessions"
+
+    user_id = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), primary_key=True)
+    mode = Column(String(16), primary_key=True)
+    session_id = Column(String(48), primary_key=True)
+    set_id = Column(String(256))
+    set_name = Column(Text)
+    cards_count = Column(Integer)
+    practice_date = Column(db.Date, nullable=False)
+    started_at = Column(DateTime, nullable=False)
+    last_activity_at = Column(DateTime, nullable=False)
+    items_count = Column(Integer, nullable=False)
+    correct_count = Column(Integer)
+
+
 class RefreshToken(db.Model):
     """Retain the legacy refresh-token rows during the migration window."""
 

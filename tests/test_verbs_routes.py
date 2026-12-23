@@ -6,7 +6,7 @@ import pytest
 from flask import Flask
 
 from app.config import config
-from app.database import UserVerbInteraction, db
+from app.database import PracticeSession, UserVerbInteraction, db
 from app.import_verbs import upsert_from_import_payload
 from app.models import VerbImportRequest
 from app.services.auth_manager import auth_manager
@@ -143,17 +143,16 @@ def test_verbs_progress_endpoint_updates_interaction(monkeypatch, database_app: 
         seed = _seed_verbs()
 
     client = app.test_client()
-    response = client.post(
-        "/api/verbs/progress",
-        json={
-            "infinitive_id": seed["infinitive_id"],
-            "tense_id": seed["tense_id"],
-            "completed": True,
-        },
-    )
-    assert response.status_code == 200
-    data = response.get_json()
-    assert data["success"] is True
+    payload = {
+        "infinitive_id": seed["infinitive_id"],
+        "tense_id": seed["tense_id"],
+        "completed": True,
+        "activity_id": "a" * 32,
+    }
+    for _ in range(2):
+        response = client.post("/api/verbs/progress", json=payload)
+        assert response.status_code == 200
+        assert response.get_json()["success"] is True
 
     with app.app_context():
         row = UserVerbInteraction.query.filter_by(
@@ -163,6 +162,7 @@ def test_verbs_progress_endpoint_updates_interaction(monkeypatch, database_app: 
         ).first()
         assert row is not None
         assert row.shown_count == 1
+        assert PracticeSession.query.one().items_count == 1
 
 
 def test_verbs_index_shows_shown_count_badge(monkeypatch, database_app: Flask) -> None:

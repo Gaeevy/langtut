@@ -6,8 +6,11 @@ from types import SimpleNamespace
 
 import pytest
 
+from app.database import PracticeSession
 from app.services.auth_manager import auth_manager
 from app.services.learning.review_service import ReviewOutcome
+
+pytestmark = pytest.mark.usefixtures("database_app")
 
 
 def _set_authenticated_user(monkeypatch, spreadsheet_id: str = "sheet-123") -> None:
@@ -45,6 +48,8 @@ def test_review_answer_records_choice_and_advances(client, monkeypatch, outcome,
     assert response.status_code == 302
     assert response.headers["Location"].endswith("/review/card")
     assert calls == [(expected_outcome, "sheet-123")]
+    with client.application.app_context():
+        assert PracticeSession.query.one().correct_count == int(outcome == "remembered")
 
 
 def test_review_answer_returns_home_after_last_card(client, monkeypatch):
@@ -77,6 +82,8 @@ def test_review_answer_keeps_back_visible_when_save_fails(client, monkeypatch):
 
     assert response.status_code == 302
     assert "/review/flip?error=" in response.headers["Location"]
+    with client.application.app_context():
+        assert PracticeSession.query.count() == 0
 
 
 def test_review_answer_rejects_unknown_outcome(client, monkeypatch):

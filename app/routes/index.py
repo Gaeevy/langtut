@@ -8,6 +8,7 @@ import logging
 from flask import Blueprint, render_template, request
 
 from app.gsheet import read_all_card_sets
+from app.services.activity import daily_activity
 from app.services.auth_manager import auth_manager
 from app.services.google_credentials import (
     GoogleConnectionRequiredError,
@@ -42,6 +43,7 @@ def home():
     if not user_spreadsheet_id or not sheets_connected:
         return render_template(
             "setup.html",
+            activity=daily_activity(user.id),
             is_authenticated=True,
             sheets_connected=sheets_connected,
             spreadsheets=user.get_all_spreadsheets(),
@@ -74,6 +76,7 @@ def home():
 
     return render_template(
         "index.html",
+        activity=daily_activity(user.id),
         is_authenticated=True,
         sheets_connected=user.google_sheets_connection is not None,
         tabs=card_sets,

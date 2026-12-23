@@ -1,0 +1,24 @@
+<section class="activity" aria-labelledby="activity-title" data-history='{{ activity | default({}) | tojson }}' hidden>
+    <header>
+        <h2 id="activity-title">Practice Activity</h2>
+        <span class="activity-streak"></span>
+    </header>
+    <dl>
+        {% for label in ["Today", "Last 7 days", "Last 30 days", "All time"] %}
+        <div><dt>{{ label }}</dt><dd></dd></div>
+        {% endfor %}
+    </dl>
+    <div class="activity-grid" role="group" aria-label="Daily exercises"></div>
+    <div class="activity-legend" aria-label="Weighted practice per day">
+        Less
+        {% for label in ["0", "Below 10", "10–24.9", "25–49.9", "50+"] %}
+        <span data-level="{{ loop.index0 }}" title="{{ label }} points"></span>
+        {% endfor %}
+        More
+    </div>
+    <div class="activity-detail" aria-live="polite">
+        <strong></strong>
+        <div class="activity-sessions"></div>
+    </div>
+</section>
+<script defer src="{{ url_for('static', filename='js/activity.js') }}"></script>

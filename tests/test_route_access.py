@@ -132,6 +132,8 @@ API_LOGIN_REQUIRED = [
     ("POST", "/api/tts/speak"),
     ("POST", "/api/tts/invalidate"),
     ("GET", "/api/cards/Words"),
+    ("POST", "/api/cards/listening/progress"),
+    ("GET", "/api/cards/activity/2026-12-23"),
     ("GET", "/api/language-settings"),
     ("POST", "/api/language-settings"),
     ("GET", "/api/verbs/tenses"),

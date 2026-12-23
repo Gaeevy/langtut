@@ -8,6 +8,7 @@ import logging
 
 from flask import Blueprint, abort, redirect, render_template, request, url_for
 
+from app.services.activity import PracticeMode, PracticeRun, record_answer
 from app.services.auth_manager import auth_manager
 from app.services.learning.review_service import ReviewOutcome, ReviewService
 from app.session_manager import SessionKeys, SessionManager
@@ -34,6 +35,11 @@ def start(tab_name: str):
         logger.warning(f"Failed to start review session: {result.error}")
         return redirect(url_for("index.home"))
 
+    run = PracticeRun(
+        set_name=tab_name,
+        set_id=f"{spreadsheet_id}:{SessionManager.get(SessionKeys.REVIEW_SHEET_GID)}",
+    )
+    SessionManager.set(SessionKeys.REVIEW_ACTIVITY, run.model_dump())
     # Set target language in session
     user_spreadsheet = user.get_active_spreadsheet()
 
@@ -114,6 +120,8 @@ def answer(outcome: str):
 
     user = auth_manager.user
     service = ReviewService()
+    run = PracticeRun.model_validate(SessionManager.get(SessionKeys.REVIEW_ACTIVITY, {}))
+    card_index = SessionManager.get(SessionKeys.REVIEW_CURRENT_INDEX, 0)
     result = service.record_review(
         outcome=review_outcome,
         spreadsheet_id=user.get_active_spreadsheet_id(),
@@ -124,8 +132,17 @@ def answer(outcome: str):
         logger.warning("Review answer was not saved: %s", result.error)
         return redirect(url_for("review.flip", error="Could not save review progress. Try again."))
 
+    record_answer(
+        user.id,
+        PracticeMode.REVIEW,
+        run,
+        review_outcome == ReviewOutcome.REMEMBERED,
+        request.cookies.get("practice_offset"),
+        card_index,
+    )
     if result.completed:
         return redirect(url_for("index.home"))
+    SessionManager.set(SessionKeys.REVIEW_ACTIVITY, run.model_dump())
     return redirect(url_for("review.card"))
 
 
