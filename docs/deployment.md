@@ -39,6 +39,15 @@ are trusted only from configured proxies. The combined app requires allowed host
 and OAuth client configuration at startup. MCP origin behavior is defined in
 [mcp.md](mcp.md#tool-contract).
 
+## GitHub autodeploys
+
+Keep **Wait for CI** enabled on the production web service connected to
+`master`. After a merge, Railway waits for GitHub Actions on the new
+`master` commit. Verify the commit in both Actions and Railway before
+checking the deployment. Keep a separate run for each push to `master`.
+See [CI jobs](testing.md#continuous-integration) and
+[Railway autodeploys](https://docs.railway.com/deployments/github-autodeploys).
+
 ## Healthcheck and release verification
 
 Railway probes `/` with a 300-second startup timeout, using
@@ -48,7 +57,7 @@ run during deployment; they stop after the deployment goes live. A volume-backed
 service can have deployment downtime. [Railway healthchecks](https://docs.railway.com/deployments/healthchecks),
 [volumes](https://docs.railway.com/volumes)
 
-Before release, run the [repository checks](../AGENTS.md#commands), the auth checklist
+Before release, run the [automated checks](testing.md#continuous-integration), the auth checklist
 below, [MCP smoke tests](mcp.md#local-testing), and [device audio checks](audio.md#manual-verification-checklist).
 Use synthetic data for automated verification. Verify SQLite-consistent backups and
 rehearse restoration before schema changes. Migration procedures that touch the volume
@@ -57,15 +66,18 @@ pre-deploy. [Railway volumes](https://docs.railway.com/volumes)
 
 ## Auth cutover
 
-Existing databases need `scripts.migrate_auth` before this version starts. A new
-installation creates the current schema. Remove obsolete `LANGTUT_SCOPES` overrides
-when preparing the release; the new scope keys are listed above.
+If the database has a `users` table but lacks `users.session_version` or the
+`google_sheets_connections` table, run `scripts.migrate_auth` before startup.
+New installations create the current schema. Remove obsolete `LANGTUT_SCOPES`
+overrides and use the scope keys listed above.
 
 1. Stop the old app. Take a consistent SQLite backup and verify restoration on a copy.
-2. Run against the intended existing file while the app remains stopped.
+2. From the checkout, run against the intended file while the app remains stopped.
+   The runtime image includes the migration and its Python interpreter. Inside
+   the image use `/app/.venv/bin/python` in place of `uv run --locked python`.
 
    ```bash
-   uv run python -m scripts.migrate_auth --database /path/to/app.sqlite
+   uv run --locked python -m scripts.migrate_auth --database /path/to/app.sqlite
    ```
 
 3. Rerun the command and check that it copies zero rows. Start the new app and verify

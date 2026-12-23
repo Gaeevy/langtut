@@ -1,6 +1,5 @@
 """Tests for irregular verbs routes and API."""
 
-from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
@@ -10,7 +9,6 @@ from app.config import config
 from app.database import UserVerbInteraction, db
 from app.import_verbs import upsert_from_import_payload
 from app.models import VerbImportRequest
-from app.routes import register_blueprints
 from app.services.auth_manager import auth_manager
 
 
@@ -30,22 +28,13 @@ def _seed_verbs() -> dict:
     )
 
 
-def test_verbs_routes_render(monkeypatch):
+def test_verbs_routes_render(monkeypatch, database_app: Flask) -> None:
     """Authenticated user can open verbs list and practice pages."""
-    template_folder = Path(__file__).resolve().parents[1] / "app" / "templates"
-    app = Flask(__name__, template_folder=str(template_folder))
-    app.config["TESTING"] = True
-    app.config["SECRET_KEY"] = "test-secret"
-    app.config["SQLALCHEMY_DATABASE_URI"] = "sqlite:///:memory:"
-    app.config["SQLALCHEMY_TRACK_MODIFICATIONS"] = False
-
-    db.init_app(app)
-    register_blueprints(app)
+    app = database_app
     monkeypatch.setattr(auth_manager, "is_authenticated", lambda: True)
     monkeypatch.setattr(type(auth_manager), "user", property(lambda self: SimpleNamespace(id=1)))
 
     with app.app_context():
-        db.create_all()
         seed = _seed_verbs()
 
     client = app.test_client()
@@ -62,22 +51,11 @@ def test_verbs_routes_render(monkeypatch):
     assert b"Score: 0/5" in practice_response.data
 
 
-def test_verbs_api_forms_accepts_authenticated_user(monkeypatch):
+def test_verbs_api_forms_accepts_authenticated_user(monkeypatch, database_app: Flask) -> None:
     """Import API allows authenticated user without admin list."""
-    template_folder = Path(__file__).resolve().parents[1] / "app" / "templates"
-    app = Flask(__name__, template_folder=str(template_folder))
-    app.config["TESTING"] = True
-    app.config["SECRET_KEY"] = "test-secret"
-    app.config["SQLALCHEMY_DATABASE_URI"] = "sqlite:///:memory:"
-    app.config["SQLALCHEMY_TRACK_MODIFICATIONS"] = False
-
-    db.init_app(app)
-    register_blueprints(app)
+    app = database_app
     monkeypatch.setattr(auth_manager, "is_authenticated", lambda: True)
     monkeypatch.setattr(type(auth_manager), "user", property(lambda self: SimpleNamespace(id=1)))
-
-    with app.app_context():
-        db.create_all()
 
     client = app.test_client()
 
@@ -107,22 +85,13 @@ def test_verbs_api_forms_accepts_authenticated_user(monkeypatch):
         ({"X-Import-Key": "test-import-key"}, 200),
     ],
 )
-def test_verbs_api_forms_checks_import_key_without_browser_login(monkeypatch, headers, status):
+def test_verbs_api_forms_checks_import_key_without_browser_login(
+    monkeypatch, headers, status, database_app: Flask
+) -> None:
     """Import API accepts a configured import key when browser authentication fails."""
-    template_folder = Path(__file__).resolve().parents[1] / "app" / "templates"
-    app = Flask(__name__, template_folder=str(template_folder))
-    app.config["TESTING"] = True
-    app.config["SECRET_KEY"] = "test-secret"
-    app.config["SQLALCHEMY_DATABASE_URI"] = "sqlite:///:memory:"
-    app.config["SQLALCHEMY_TRACK_MODIFICATIONS"] = False
-
-    db.init_app(app)
-    register_blueprints(app)
+    app = database_app
     monkeypatch.setattr(auth_manager, "is_authenticated", lambda: False)
     monkeypatch.setattr(config, "verbs_import_api_key", "test-import-key")
-
-    with app.app_context():
-        db.create_all()
 
     client = app.test_client()
     response = client.post(
@@ -144,21 +113,15 @@ def test_verbs_api_forms_checks_import_key_without_browser_login(monkeypatch, he
     assert response.get_json()["success"] is (status == 200)
 
 
-def test_verbs_index_hides_form_count_and_has_localstorage_script(monkeypatch):
+def test_verbs_index_hides_form_count_and_has_localstorage_script(
+    monkeypatch, database_app: Flask
+) -> None:
     """Verbs index removes forms count labels and includes localStorage script."""
-    template_folder = Path(__file__).resolve().parents[1] / "app" / "templates"
-    app = Flask(__name__, template_folder=str(template_folder))
-    app.config["TESTING"] = True
-    app.config["SECRET_KEY"] = "test-secret"
-    app.config["SQLALCHEMY_DATABASE_URI"] = "sqlite:///:memory:"
-    app.config["SQLALCHEMY_TRACK_MODIFICATIONS"] = False
-    db.init_app(app)
-    register_blueprints(app)
+    app = database_app
     monkeypatch.setattr(auth_manager, "is_authenticated", lambda: True)
     monkeypatch.setattr(type(auth_manager), "user", property(lambda self: SimpleNamespace(id=1)))
 
     with app.app_context():
-        db.create_all()
         _seed_verbs()
 
     client = app.test_client()
@@ -170,21 +133,13 @@ def test_verbs_index_hides_form_count_and_has_localstorage_script(monkeypatch):
     assert b">Load<" not in response.data
 
 
-def test_verbs_progress_endpoint_updates_interaction(monkeypatch):
+def test_verbs_progress_endpoint_updates_interaction(monkeypatch, database_app: Flask) -> None:
     """Progress API stores one interaction row for completed practice."""
-    template_folder = Path(__file__).resolve().parents[1] / "app" / "templates"
-    app = Flask(__name__, template_folder=str(template_folder))
-    app.config["TESTING"] = True
-    app.config["SECRET_KEY"] = "test-secret"
-    app.config["SQLALCHEMY_DATABASE_URI"] = "sqlite:///:memory:"
-    app.config["SQLALCHEMY_TRACK_MODIFICATIONS"] = False
-    db.init_app(app)
-    register_blueprints(app)
+    app = database_app
     monkeypatch.setattr(auth_manager, "is_authenticated", lambda: True)
     monkeypatch.setattr(type(auth_manager), "user", property(lambda self: SimpleNamespace(id=7)))
 
     with app.app_context():
-        db.create_all()
         seed = _seed_verbs()
 
     client = app.test_client()
@@ -210,21 +165,13 @@ def test_verbs_progress_endpoint_updates_interaction(monkeypatch):
         assert row.shown_count == 1
 
 
-def test_verbs_index_shows_shown_count_badge(monkeypatch):
+def test_verbs_index_shows_shown_count_badge(monkeypatch, database_app: Flask) -> None:
     """Verbs list renders shown_count badge and no Practice row badge."""
-    template_folder = Path(__file__).resolve().parents[1] / "app" / "templates"
-    app = Flask(__name__, template_folder=str(template_folder))
-    app.config["TESTING"] = True
-    app.config["SECRET_KEY"] = "test-secret"
-    app.config["SQLALCHEMY_DATABASE_URI"] = "sqlite:///:memory:"
-    app.config["SQLALCHEMY_TRACK_MODIFICATIONS"] = False
-    db.init_app(app)
-    register_blueprints(app)
+    app = database_app
     monkeypatch.setattr(auth_manager, "is_authenticated", lambda: True)
     monkeypatch.setattr(type(auth_manager), "user", property(lambda self: SimpleNamespace(id=9)))
 
     with app.app_context():
-        db.create_all()
         seed = _seed_verbs()
         row = UserVerbInteraction(
             user_id=9,
@@ -239,3 +186,66 @@ def test_verbs_index_shows_shown_count_badge(monkeypatch):
     response = client.get("/verbs")
     assert response.status_code == 200
     assert b">3<" in response.data
+
+
+@pytest.fixture
+def practice_client(database_app: Flask, monkeypatch):
+    monkeypatch.setattr(type(auth_manager), "user", property(lambda self: SimpleNamespace(id=1)))
+    return database_app.test_client()
+
+
+@pytest.mark.parametrize(
+    "payload", [["bad"], {}, {"infinitive": "dar", "tense": "presente", "forms": {}}]
+)
+def test_invalid_verb_import_returns_json_error(practice_client, payload) -> None:
+    response = practice_client.post("/api/verbs/forms", json=payload)
+    assert response.status_code == 400
+    assert response.get_json()["success"] is False
+    assert practice_client.get("/api/verbs/tenses").get_json()["tenses"] == []
+
+
+@pytest.mark.parametrize(
+    ("path", "target"),
+    [
+        ("/verbs/practice/next", "/verbs"),
+        ("/verbs/practice/next?tense_id=12", "/verbs?tense_id=12"),
+        ("/verbs/practice/12/1", "/verbs"),
+    ],
+)
+def test_unavailable_practice_returns_to_selector(practice_client, path: str, target: str) -> None:
+    response = practice_client.get(path)
+    assert response.status_code == 302
+    assert response.location == target
+
+
+def test_next_practice_opens_available_verb(practice_client, database_app: Flask) -> None:
+    with database_app.app_context():
+        seed = _seed_verbs()
+    response = practice_client.get(f"/verbs/practice/next?tense_id={seed['tense_id']}")
+    assert response.location == f"/verbs/practice/{seed['tense_id']}/{seed['infinitive_id']}"
+
+
+@pytest.mark.parametrize(
+    ("changes", "status"),
+    [
+        ({"completed": False}, 400),
+        ({"completed": "false"}, 400),
+        ({"tense_id": True}, 400),
+        ({"infinitive_id": "1"}, 400),
+        ({"tense_id": 999}, 404),
+    ],
+)
+def test_invalid_progress_does_not_count_as_practice(
+    practice_client, database_app: Flask, changes, status: int
+) -> None:
+    with database_app.app_context():
+        seed = _seed_verbs()
+    payload = {
+        "tense_id": seed["tense_id"],
+        "infinitive_id": seed["infinitive_id"],
+        "completed": True,
+    }
+    response = practice_client.post("/api/verbs/progress", json=payload | changes)
+    assert response.status_code == status
+    with database_app.app_context():
+        assert UserVerbInteraction.query.count() == 0

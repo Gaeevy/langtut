@@ -1,39 +1,25 @@
-# AGENTS.md
+# LangTut working instructions
 
-LangTut is a Python 3.13 Flask app for learning vocabulary from Google Sheets. It uses
-server-rendered Jinja pages with vanilla JavaScript, Google OAuth, Google Cloud TTS, and SQLite
-for application-owned data.
+Read `docs/operations.local.md` at session start if present. Keep its private
+identifiers out of tracked files. If absent, ask for missing details only when
+needed for operations.
 
 ## Start here
 
-- At the start of every agent session, read [docs/operations.local.md](docs/operations.local.md)
-  if present. It contains gitignored deployment context; never commit or copy its identifiers
-  into tracked files. If absent, proceed with repository docs and ask for missing details only
-  when needed for operational work.
-- Read `docs/architecture.md` before changing boundaries, persistence, authentication, or session
-  behavior.
-- Read `docs/audio.md` before changing TTS, card submission, listening mode, or mobile playback.
-- Treat `README.md` as the user-facing setup reference; keep it aligned with command changes.
-- Read `docs/deployment.md` before deployment work for runtime configuration and healthchecks.
+Read the matching guide before changing the area. See the [index](docs/README.md)
+for other topics and proposals.
 
-## Commands
+| Task | Guide |
+|---|---|
+| Local setup and commands | [README](README.md#local-setup) · [Verification](docs/testing.md#checks) · [Toolchain](docs/testing.md#toolchain-and-dependencies) |
+| Boundaries, persistence, auth or sessions | [Architecture](docs/architecture.md#runtime-and-code-map) · [Identity](docs/architecture.md#identity-sessions-and-sheets-access) |
+| TTS, card submission, listening or mobile playback | [Audio](docs/audio.md#mobile-autoplay) · [Device checks](docs/audio.md#manual-verification-checklist) |
+| MCP | [Tool contract](docs/mcp.md#tool-contract) |
+| CI or deployment | [CI](docs/testing.md#continuous-integration) · [Deployment](docs/deployment.md#runtime-and-configuration) |
 
-Use `uv`; do not invoke the project with bare `python`, `pip`, or `pytest`.
-The [README](README.md) owns setup and startup commands.
-[Architecture](docs/architecture.md#runtime-and-code-map) owns the project map.
-
-```bash
-# verification
-uv run pytest
-uv run pytest tests/path/to/test_file.py
-uv run ruff check .
-uv run ruff format --check .
-uv run pre-commit run --all-files
-```
-
-Ruff owns Python formatting (100-character lines, double quotes, import sorting). Pre-commit also
-runs Bandit and file checks; pre-push runs the full test suite. Work on a feature branch because
-the hooks reject commits to `main` and `master`.
+Work on a feature branch. Use Task or `uv run --locked` with the pinned tools.
+Do not invoke bare Python, pip or pytest. Keep setup in README and checks in
+the testing guide. Update the owning guide and index when workflows change.
 
 ## Architectural constraints
 
@@ -92,6 +78,6 @@ the hooks reject commits to `main` and `master`.
   parametrization for input/mode matrices.
 - Mock Google Sheets, OAuth, TTS, GCS, and time/randomness where determinism matters; tests should
   not require live credentials or network access.
-- Start with the narrowest relevant tests, then run `uv run pytest`. For frontend changes, include
+- Start with the narrowest relevant tests, then run `task check`. For frontend changes, include
   the existing template/static contract tests and use the manual browser checklist in
   `docs/audio.md` when audio behavior is involved.

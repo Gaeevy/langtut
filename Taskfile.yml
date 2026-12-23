@@ -1,0 +1,81 @@
+version: '3'
+
+tasks:
+  setup:
+    desc: Install locked dependencies and Git hooks
+    cmds:
+      - task: deps
+      - task: toolchain
+      - uv run --locked pre-commit install -t pre-commit -t pre-merge-commit -t pre-push
+
+  deps:
+    desc: Sync runtime and development dependencies
+    cmd: uv sync --locked
+
+  toolchain:
+    desc: Check installed tools and Python constraints
+    cmd: uv run --locked python scripts/check_toolchain.py
+
+  dev:
+    desc: Run Flask and MCP with local reload
+    cmd: uv run --locked python serve.py --reload
+
+  lint:
+    desc: Run Ruff
+    cmd: uv run --locked ruff check .
+
+  format:
+    desc: Format Python files
+    cmd: uv run --locked ruff format .
+
+  format:check:
+    cmd: uv run --locked ruff format --check .
+
+  check:docs:
+    desc: Verify local Markdown links and headings
+    cmd: uv run --locked python scripts/check_docs.py
+
+  check:hooks:
+    desc: Run file checks and Bandit
+    env:
+      SKIP: ruff,ruff-format,no-commit-to-branch
+    cmd: uv run --locked pre-commit run --all-files
+
+  check:fast:
+    desc: Check tools, docs, formatting, lint and hooks
+    cmds:
+      - task: toolchain
+      - task: check:docs
+      - task: format:check
+      - task: lint
+      - task: check:hooks
+
+  test:
+    desc: Run pytest with optional paths or flags
+    aliases: [test:python]
+    env:
+      LANGTUT_TTS_ENABLED: 'false'
+    cmd: uv run --locked python -m pytest {{.CLI_ARGS}}
+
+  test:coverage:
+    desc: Report Python line and branch coverage for the application
+    cmds:
+      - task: test
+        vars:
+          CLI_ARGS: --cov=app --cov-branch --cov-report=term-missing:skip-covered
+
+  test:browser:
+    desc: Check login and responsive home layouts in Chromium
+    env:
+      LANGTUT_TTS_ENABLED: 'false'
+    cmd: uv run --locked --group browser python -m pytest tests/browser/smoke.py
+
+  test:container:
+    desc: Build and verify the Railway image
+    cmd: sh scripts/test-container.sh
+
+  check:
+    desc: Run fast checks and pytest
+    cmds:
+      - task: check:fast
+      - task: test

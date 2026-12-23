@@ -172,7 +172,7 @@ class VerbsService:
             db.session.add(interaction)
         db.session.commit()
 
-    def for_user(self, user_id: int) -> "VerbsService":
+    def for_user(self, user_id: int) -> VerbsService:
         """Return a user-scoped service instance for list queries."""
         self._user_id = user_id
         return self

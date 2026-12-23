@@ -31,7 +31,7 @@ and Google OAuth, while database initialization belongs to the combined factory.
 | `config/languages.yaml` | TTS language and voice pairs |
 | `scripts/migrate_auth.py`, `tests/` | Auth migration and automated verification |
 
-[AGENTS.md](../AGENTS.md) owns implementation rules and required checks.
+[AGENTS.md](../AGENTS.md) owns implementation rules. See [testing](testing.md#checks) for checks.
 
 ## Data ownership and study state
 
@@ -45,7 +45,9 @@ and Google OAuth, while database initialization belongs to the combined factory.
 
 A vocabulary row has ten columns, in order: ID, word, translation, equivalent,
 example, example translation, shown count, correct count, level, and last-shown
-timestamp. Reads skip invalid rows. Progress writes update G:J for requested cards.
+timestamp. Row 1 contains headings. Reads skip rows shorter than five cells,
+rows without an ID and rows with invalid numeric values. Missing trailing
+fields use defaults. Progress writes update G:J for requested cards.
 
 Learn and review keep active state in the browser's server-side session. Learn saves
 progress at completion or early exit. Review saves its stack after the final card or
@@ -116,7 +118,12 @@ Sheets connection produces a connection page or JSON 403 with
 CSRF-protected POSTs. Other routes retain their existing protection and validation.
 
 TTS and diagnostics require login. `POST /api/verbs/forms` accepts either a valid
-LangTut login or `X-Import-Key`. Language-settings validation is public.
+LangTut login or `X-Import-Key`. Language-settings validation is public. It warns on duplicate
+languages. Saving requires an active spreadsheet and rejects duplicates.
+Verb progress requires integer IDs and the JSON boolean `completed: true`.
+The browser advances only after a successful response. If the save fails, the
+answers remain on screen for retry. A lost response after a committed write
+can still cause a second count on retry.
 
 The public MCP contract and private-MCP remaining work live in [mcp.md](mcp.md).
 `list_spreadsheet_names_for_user(engine, user_id)` is an internal service boundary for

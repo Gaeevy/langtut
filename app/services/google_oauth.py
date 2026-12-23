@@ -71,7 +71,7 @@ class GoogleOAuthService:
         client_file: str | None,
         identity_scopes: list[str],
         sheets_scopes: list[str],
-    ) -> "GoogleOAuthService":
+    ) -> GoogleOAuthService:
         """Load the configured Google OAuth client, preferring inline JSON."""
         try:
             if client_json:

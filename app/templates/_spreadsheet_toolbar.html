@@ -37,7 +37,7 @@
                     aria-expanded="false"
                     aria-controls="spreadsheet-combobox-listbox"
                     aria-autocomplete="list"
-                    placeholder="{% if spreadsheets and spreadsheets|length > 0 %}Search or paste new spreadsheet link{% else %}Paste Google Sheets URL or ID{% endif %}"
+                    placeholder="{% if spreadsheets and spreadsheets|length > 0 %}Search or paste link{% else %}Paste link or ID{% endif %}"
                     value="{{ active.spreadsheet_name or active.spreadsheet_id if active else '' }}"
                 >
                 <ul
@@ -47,7 +47,7 @@
                     hidden
                 ></ul>
             </div>
-            <div class="btn-group spreadsheet-toolbar-icon-group flex-shrink-0" role="group" aria-label="Spreadsheet actions">
+            <div class="spreadsheet-toolbar-icon-group flex-shrink-0" role="group" aria-label="Spreadsheet actions">
                 <a
                     href="{{ url_for('settings.settings') }}"
                     class="btn btn-outline-primary btn-sm spreadsheet-toolbar-icon-btn"

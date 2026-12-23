@@ -1,7 +1,6 @@
 # Path to GA
 
 Status: proposal for discussion, not an approved implementation specification.
-Last updated: 2026-10-03.
 
 ## Goal and recommended direction
 
@@ -15,8 +14,8 @@ Python backend for an iPhone client. Web general availability (GA) and App Store
 separate milestones; neither needs to block the other.
 
 Keep Flask, SQLAlchemy, Jinja, and vanilla JavaScript initially. Move vocabulary and progress into
-the application database, make Google Sheets an optional import source, and separate application
-identity from permission to access Google APIs. Build reusable services without requiring a full
+the application database, make Google Sheets an optional import source, and keep application
+identity separate from permission to access Google APIs. Build reusable services without requiring a full
 mobile API or a new frontend framework at the start.
 
 ## Current state
@@ -28,17 +27,13 @@ details in [audio.md](./audio.md).
 |---|---|---|
 | Vocabulary | Google Sheets stores words, examples, levels, and statistics | Users must prepare and maintain a specially structured spreadsheet |
 | Authoring | Manual spreadsheet editing or externally generated content pasted into Sheets | No guided content creation or validation within LangTut |
-| Identity | Google OAuth establishes the user and provides Google API credentials | Studying is coupled to a Google integration even when that integration is unnecessary |
+| Identity | Google sign-in and Sheets consent are separate | Vocabulary practice still needs Sheets access |
 | Learning | Reusable services manage modes and answer evaluation; active state lives in server sessions | Durable session recovery and device-independent sessions need explicit design |
 | Progress | Learn/review flows batch progress back to Sheets at session completion or early exit | An interrupted session is not equivalent to incrementally committed progress |
 | Interface | Server-rendered pages with some JSON endpoints | A native client needs a more complete, consistent data API |
 | Persistence | SQLite already stores users, spreadsheet links, tokens, and verbs | Vocabulary migration and schema evolution need a migration process; `create_all()` is insufficient |
 | Mobile | Responsive assets, an app manifest, browser audio workarounds, and a service worker | Home-screen polish and real-device validation are needed; offline study is not implemented |
 | Operations | Railway configuration expects persistent storage for SQLite and sessions | Backups, restoration, support, capacity, and launch monitoring need verified procedures |
-
-The local assessment on 2026-10-03 ran 166 passing tests, with Flask-Session deprecation warnings.
-This is a baseline, not proof of production readiness, security, or real-device audio behavior.
-Production operations and a physical iPhone were not inspected in that assessment.
 
 ## Challenges, options, and tradeoffs
 
@@ -141,10 +136,10 @@ quality evaluation will be used? Can users regenerate individual cards? What hap
 results? What usage allowance is sustainable? Which user content is sent to the provider and
 what retention/disclosure policy applies?
 
-### 5. Separate identity from Google Sheets access
+### 5. Choose login options for public release
 
-Removing Sheets does not require removing Google sign-in. Application authentication should
-identify a user without requiring valid Sheets credentials. Google permissions should be requested
+[Browser login](architecture.md#identity-sessions-and-sheets-access) already works without
+Sheets consent. After vocabulary moves into the application, request Sheets access
 only when the user chooses to import from Google.
 
 **Options**
@@ -158,8 +153,7 @@ only when the user chooses to import from Google.
 - Build password authentication: familiar to users, but adds password storage, verification,
   recovery, and abuse-prevention responsibilities.
 
-**Recommendation:** first decouple the application's user/session from Google API authorization.
-Then select an authentication approach based on the initial audience and future iOS needs. Avoid
+Choose a login method based on the initial audience and future iOS needs. Avoid
 building a password system merely to remove Google. Link additional identities only through a
 verified flow; matching an email string alone is not a sufficient account-linking design.
 

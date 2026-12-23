@@ -56,8 +56,8 @@ def get_settings() -> dict[str, Any]:
         )
 
     except Exception as e:
-        logger.error(f"Error getting language settings: {e}")
-        return jsonify({"success": False, "error": str(e)}), 500
+        logger.error("Error getting language settings (%s)", type(e).__name__)
+        return jsonify({"success": False, "error": "Error getting language settings"}), 500
 
 
 @language_bp.route("", methods=["POST"])
@@ -79,16 +79,14 @@ def save_settings() -> dict[str, Any]:
             return jsonify({"success": False, "error": "No active spreadsheet found"}), 404
 
         # Get language settings from request
-        data = request.get_json()
-        if not data:
+        data = request.get_json(silent=True)
+        if not isinstance(data, dict) or not data:
             logger.warning("No JSON data provided in request")
             return jsonify({"success": False, "error": "JSON data is required"}), 400
 
-        logger.info(f"Received language settings data: {data}")
-
         # Extract language settings - support both formats
         language_data = data.get("language_settings") or data.get("language")
-        if not language_data:
+        if not isinstance(language_data, dict) or not language_data:
             return jsonify(
                 {
                     "success": False,
@@ -105,10 +103,7 @@ def save_settings() -> dict[str, Any]:
 
         # Validate using SpreadsheetLanguages model
         try:
-            if isinstance(language_data, dict):
-                new_language_settings = SpreadsheetLanguages.from_dict(language_data)
-            else:
-                new_language_settings = SpreadsheetLanguages(**language_data)
+            new_language_settings = SpreadsheetLanguages.from_dict(language_data)
 
             logger.info(f"Validated language settings: {new_language_settings.to_dict()}")
 
@@ -134,16 +129,6 @@ def save_settings() -> dict[str, Any]:
                 }
             ), 400
 
-        except (TypeError, ValueError) as e:
-            logger.warning(f"Type/Value error for language settings: {e}")
-            return jsonify(
-                {
-                    "success": False,
-                    "error": f"Invalid language settings format: {e!s}",
-                    "expected_format": {"original": "string", "target": "string", "hint": "string"},
-                }
-            ), 400
-
         # Business logic validation
         if not new_language_settings.is_valid_configuration():
             logger.warning("Language configuration has duplicate values")
@@ -161,9 +146,8 @@ def save_settings() -> dict[str, Any]:
         current_language_settings = current_properties.language
 
         # Update properties with new language settings
-        updated_properties = active_spreadsheet.get_properties()
-        updated_properties.language = new_language_settings
-        active_spreadsheet.set_properties(updated_properties)
+        current_properties.language = new_language_settings
+        active_spreadsheet.set_properties(current_properties)
 
         # Commit changes
         db.session.commit()
@@ -187,8 +171,9 @@ def save_settings() -> dict[str, Any]:
         )
 
     except Exception as e:
-        logger.error(f"Error saving language settings: {e}")
-        return jsonify({"success": False, "error": str(e)}), 500
+        db.session.rollback()
+        logger.error("Error saving language settings (%s)", type(e).__name__)
+        return jsonify({"success": False, "error": "Error saving language settings"}), 500
 
 
 @language_bp.route("/validate", methods=["POST"])
@@ -202,21 +187,18 @@ def validate_settings() -> dict[str, Any]:
         JSON with validation result and any errors
     """
     try:
-        data = request.get_json()
-        if not data:
+        data = request.get_json(silent=True)
+        if not isinstance(data, dict) or not data:
             return jsonify({"success": False, "error": "JSON data is required"}), 400
 
         # Extract language settings
         language_data = data.get("language_settings") or data.get("language")
-        if not language_data:
+        if not isinstance(language_data, dict) or not language_data:
             return jsonify({"success": False, "error": "Language settings are required"}), 400
 
         # Validate using SpreadsheetLanguages model
         try:
-            if isinstance(language_data, dict):
-                language_settings = SpreadsheetLanguages.from_dict(language_data)
-            else:
-                language_settings = SpreadsheetLanguages(**language_data)
+            language_settings = SpreadsheetLanguages.from_dict(language_data)
 
             return jsonify(
                 {
@@ -247,5 +229,5 @@ def validate_settings() -> dict[str, Any]:
             )
 
     except Exception as e:
-        logger.error(f"Error validating language settings: {e}")
-        return jsonify({"success": False, "error": str(e)}), 500
+        logger.error("Error validating language settings (%s)", type(e).__name__)
+        return jsonify({"success": False, "error": "Error validating language settings"}), 500

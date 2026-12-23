@@ -6,20 +6,21 @@
 <div class="text-center">
     {% include "_spreadsheet_toolbar.html" %}
 
-    <div class="row row-cols-1 row-cols-md-2 g-4 mb-4">
+    <div class="set-grid">
         {% for tab in tabs %}
-        <div class="col">
-            <div class="card h-100">
+        <div class="set-item">
+            <div class="card h-100 vocabulary-set">
                 <div class="card-body">
                     <h5 class="card-title">{{ tab.name }}</h5>
                     <p class="card-text">
-                        <span class="badge pastel-badge-blue">{{ tab.card_count }} words</span>
+                        <span class="badge pastel-badge-blue">{{ tab.card_count }} {{ "word" if tab.card_count == 1 else "words" }}</span>
                         <span class="badge pastel-badge-purple">Avg. Level: {{ tab.average_level }}</span>
-                        {% if tab.cards_to_review(True) %}
-                        <span class="badge pastel-badge-coral">{{ tab.cards_to_review(True)|length }} cards to review</span>
+                        {% set due = tab.cards_to_review(True)|length %}
+                        {% if due %}
+                        <span class="badge pastel-badge-coral">{{ due }} to review</span>
                         {% endif %}
                     </p>
-                    <div class="d-flex gap-2 justify-content-center">
+                    <div class="set-actions">
                         <form action="{{ url_for('learn.start', tab_name=tab.name) }}" method="post" class="d-inline">
                             <button type="submit" class="btn btn-outline-primary btn-sm study-btn pastel-study">
                                 <i class="bi bi-book"></i> Study
@@ -37,7 +38,7 @@
             </div>
         </div>
         {% else %}
-        <div class="col-12">
+        <div class="set-empty">
             <div class="alert alert-warning">
                 No vocabulary sets found in your spreadsheet.
                 {% if is_authenticated %}

@@ -31,22 +31,23 @@
     align-items: stretch;
 }
 
+.spreadsheet-toolbar-icon-group {
+    display: flex;
+    gap: .35rem;
+}
+
 .spreadsheet-toolbar-icon-btn {
+    --bs-btn-color: var(--link);
+    --bs-btn-border-color: var(--line);
+    --bs-btn-hover-bg: var(--brand);
+    --bs-btn-hover-border-color: var(--brand);
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 2.25rem;
-    min-height: 2.25rem;
+    width: 44px;
+    min-height: 44px;
     padding: 0;
     border-radius: 8px;
-}
-
-.spreadsheet-toolbar-icon-group .btn {
-    border-radius: 8px;
-}
-
-.spreadsheet-toolbar-icon-group .btn + .btn {
-    margin-left: 0.25rem;
 }
 
 .spreadsheet-combobox-input {
@@ -121,16 +122,11 @@
     }
 }
 
-.spreadsheet-toolbar-status {
-    min-height: 1.25rem;
+.spreadsheet-toolbar-status:empty {
+    display: none;
 }
 
-@media (max-width: 576px) {
-    .spreadsheet-toolbar-row {
-        flex-wrap: wrap;
-    }
-
-    .spreadsheet-toolbar-icon-group {
-        margin-left: auto;
-    }
+@media (max-width: 420px) {
+    .spreadsheet-toolbar-body { padding-inline: .5rem; }
+    .spreadsheet-combobox-input { padding-inline: .5rem; }
 }

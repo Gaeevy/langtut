@@ -38,12 +38,13 @@ def legacy_database(tmp_path):
     return path
 
 
-def test_auth_migration_copies_latest_encrypted_grants_once(legacy_database):
+def test_auth_migration_copies_latest_encrypted_grants_once(legacy_database, request):
     app = Flask(__name__)
     app.config["SQLALCHEMY_DATABASE_URI"] = f"sqlite:///{legacy_database}"
     db.init_app(app)
 
     with app.app_context():
+        request.addfinalizer(db.engine.dispose)
         with pytest.raises(RuntimeError, match=r"scripts\.migrate_auth"):
             check_auth_schema()
 

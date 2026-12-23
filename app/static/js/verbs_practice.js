@@ -21,6 +21,7 @@
 
         const scoreEl = document.getElementById("verbs-live-score");
         const footerProgressEl = document.getElementById("verbs-footer-progress");
+        const saveError = document.getElementById("verbs-save-error");
         const nextBtn = document.getElementById("verbs-next-btn");
         const inputs = Array.from(document.querySelectorAll(".verbs-answer-input"));
         const personButtons = Array.from(document.querySelectorAll(".verbs-person-btn"));
@@ -60,7 +61,7 @@
             enterNextBound = true;
             document.addEventListener("keydown", function (e) {
                 if (e.key !== "Enter" || e.ctrlKey || e.metaKey || e.altKey) return;
-                if (nextBtn.classList.contains("d-none")) return;
+                if (nextBtn.hidden) return;
                 const t = e.target;
                 if (t && t.tagName === "INPUT" && !t.disabled) return;
                 if (t && t.tagName === "TEXTAREA" && !t.disabled) return;
@@ -115,7 +116,7 @@
             }
             if (nextBtn) {
                 const allDone = totalCorrect === 5;
-                nextBtn.classList.toggle("d-none", !allDone);
+                nextBtn.hidden = !allDone;
                 if (allDone) {
                     bindEnterToNextWhenComplete();
                 }
@@ -150,7 +151,8 @@
 
         if (nextBtn) {
             nextBtn.addEventListener("click", function () {
-                if (saving) return;
+                if (saving || nextBtn.hidden) return;
+                saveError.hidden = true;
                 saving = true;
                 nextBtn.disabled = true;
 
@@ -164,14 +166,17 @@
                     }),
                 })
                     .then(function (response) {
+                        if (!response.ok) throw new Error("Save failed");
                         return response.json();
                     })
-                    .then(function () {
+                    .then(function (result) {
+                        if (result.success !== true) throw new Error("Save rejected");
                         const nextUrl = new URL(nextBaseUrl, window.location.origin);
                         nextUrl.searchParams.set("tense_id", String(tenseId));
                         window.location.href = nextUrl.toString();
                     })
                     .catch(function () {
+                        saveError.hidden = false;
                         saving = false;
                         nextBtn.disabled = false;
                     });

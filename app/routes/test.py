@@ -27,22 +27,12 @@ test_bp = Blueprint("test", __name__)
 def test() -> dict[str, Any]:
     """Test endpoint for checking application functionality."""
     try:
-        # Test reading card sets
         card_sets = read_all_card_sets(config.spreadsheet_id, user_id=auth_manager.user.id)
-
-        # Test Google Sheets access
-        try:
-            card_sets = read_all_card_sets(config.spreadsheet_id, user_id=auth_manager.user.id)
-            sheets_status = {
-                "working": True,
-                "card_sets_count": len(card_sets),
-                "card_sets": [cs.name for cs in card_sets[:3]],  # First 3 for brevity
-            }
-        except (GoogleConnectionRequiredError, GoogleCredentialsUnavailableError):
-            raise
-
-        except Exception as e:
-            sheets_status = {"working": False, "error": str(e)}
+        sheets_status = {
+            "working": True,
+            "card_sets_count": len(card_sets),
+            "card_sets": [cs.name for cs in card_sets[:3]],  # First 3 for brevity
+        }
 
         # Test TTS service
         try:

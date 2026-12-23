@@ -154,7 +154,7 @@ class SpreadsheetLanguages(BaseModel):
     )
 
     @classmethod
-    def get_default(cls) -> "SpreadsheetLanguages":
+    def get_default(cls) -> SpreadsheetLanguages:
         """Get default language settings."""
         return cls()
 
@@ -163,7 +163,7 @@ class SpreadsheetLanguages(BaseModel):
         return {"original": self.original, "target": self.target, "hint": self.hint}
 
     @classmethod
-    def from_dict(cls, data: dict[str, str]) -> "SpreadsheetLanguages":
+    def from_dict(cls, data: dict[str, str]) -> SpreadsheetLanguages:
         """Create from dictionary for backward compatibility."""
         return cls(
             original=data.get("original", "ru"),
@@ -177,7 +177,7 @@ class SpreadsheetLanguages(BaseModel):
         languages = [self.original, self.target, self.hint]
         return len(set(languages)) == len(languages)  # No duplicates
 
-    def update_from_dict(self, updates: dict[str, str]) -> "SpreadsheetLanguages":
+    def update_from_dict(self, updates: dict[str, str]) -> SpreadsheetLanguages:
         """Create a new instance with updated values from dictionary."""
         current_dict = self.to_dict()
         current_dict.update(updates)
@@ -197,7 +197,7 @@ class UserSpreadsheetProperty(BaseModel):
         return json.dumps(self.model_dump())
 
     @classmethod
-    def from_db_string(cls, value: str | None) -> "UserSpreadsheetProperty":
+    def from_db_string(cls, value: str | None) -> UserSpreadsheetProperty:
         """Create UserSpreadsheetProperty from database JSON string."""
         if not value:
             return cls()  # Return default values
@@ -215,7 +215,7 @@ class UserSpreadsheetProperty(BaseModel):
             return cls()
 
     @classmethod
-    def get_default(cls) -> "UserSpreadsheetProperty":
+    def get_default(cls) -> UserSpreadsheetProperty:
         """Get default properties."""
         return cls()
 

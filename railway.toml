@@ -9,12 +9,3 @@ healthcheckTimeout = 300
 
 # Environment variables are managed through Railway dashboard or CLI.
 # See docs/deployment.md for required runtime settings and healthcheck hosts.
-# Core variables needed:
-# - LANGTUT_ENCRYPTION_KEY (Fernet key for OAuth refresh tokens)
-# - LANGTUT_CLIENT_SECRETS_JSON (OAuth credentials)
-# - LANGTUT_GOOGLE_CLOUD_SERVICE_ACCOUNT_JSON (TTS credentials)
-# - LANGTUT_SECRET_KEY (Flask session signing)
-# - RAILWAY_ENVIRONMENT=production (automatically set by Railway)
-
-# Note: Volumes are now created and attached through Railway dashboard
-# The volume should be mounted to /app/data in the Railway dashboard

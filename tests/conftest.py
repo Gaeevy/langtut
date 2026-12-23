@@ -1,9 +1,12 @@
 """Pytest configuration and fixtures for the test suite."""
 
+from collections.abc import Iterator
+
 import pytest
 from flask import Flask
 
 from app.config import config
+from app.database import db
 from app.models import Card, Levels
 from app.routes import register_blueprints
 from app.services.google_oauth import GoogleOAuthService
@@ -32,7 +35,7 @@ def google_oauth(google_client_config) -> GoogleOAuthService:
 @pytest.fixture
 def app(google_oauth):
     """Create a Flask application for testing."""
-    app = Flask(__name__)
+    app = Flask("app")
     app.config["TESTING"] = True
     app.config["SECRET_KEY"] = "test-secret-key"
     app.extensions["google_oauth"] = google_oauth
@@ -101,3 +104,15 @@ def sample_cards():
         make_card(id=2, word="obrigado", translation="thank you"),
         make_card(id=3, word="adeus", translation="goodbye"),
     ]
+
+
+@pytest.fixture
+def database_app(app: Flask) -> Iterator[Flask]:
+    """Give each test an isolated schema and release pooled SQLite connections."""
+    app.config["SQLALCHEMY_DATABASE_URI"] = "sqlite:///:memory:"
+    db.init_app(app)
+    with app.app_context():
+        db.create_all()
+        engine = db.engine
+    yield app
+    engine.dispose()

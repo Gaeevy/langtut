@@ -30,7 +30,9 @@ def app_with_db(tmp_path, google_oauth, monkeypatch):
     db.init_app(application)
     with application.app_context():
         db.create_all()
-    return application
+        engine = db.engine
+    yield application
+    engine.dispose()
 
 
 def _session_as_user(client, user_id: int, google_user_id: str) -> None:
@@ -157,3 +159,96 @@ def test_rename_spreadsheet_clear_display_name(app_with_db):
     with app_with_db.app_context():
         row = UserSpreadsheet.query.filter_by(spreadsheet_id="sheet_a").first()
         assert row.spreadsheet_name is None
+
+
+@pytest.fixture
+def sheet_client(app_with_db):
+    with app_with_db.app_context():
+        user_id = _seed_user_two_sheets().id
+    client = app_with_db.test_client()
+    _session_as_user(client, user_id, "gid_integration")
+    return client
+
+
+@pytest.mark.parametrize("key", ["language_settings", "language"])
+def test_languages_persist_only_on_active_sheet(sheet_client, key: str) -> None:
+    url = "/api/language-settings"
+    original = sheet_client.get(url).get_json()["language_settings"]
+    changed = {"original": "en", "target": "pt", "hint": "fr"}
+    saved = sheet_client.post(url, json={key: changed})
+    assert saved.status_code == 200
+    assert saved.get_json()["metadata"]["previous_settings"] == original
+    assert sheet_client.get(url).get_json()["language_settings"] == changed
+    sheet_client.post("/settings/activate-spreadsheet", json={"spreadsheet_id": "sheet_b"})
+    assert sheet_client.get(url).get_json()["language_settings"] == original
+
+
+@pytest.mark.parametrize("method", ["GET", "POST"])
+def test_language_settings_require_login_and_active_sheet(app_with_db, method: str) -> None:
+    from app.database import User, db
+
+    client = app_with_db.test_client()
+    url = "/api/language-settings"
+    assert client.open(url, method=method).status_code == 401
+    with app_with_db.app_context():
+        user = User(google_user_id="no-sheet", email="empty@example.test")
+        db.session.add(user)
+        db.session.commit()
+        _session_as_user(client, user.id, user.google_user_id)
+    assert client.open(url, method=method).status_code == 404
+
+
+@pytest.mark.parametrize(
+    "payload",
+    [[], ["bad"], {}, {"language": 1}, {"language": {"hint": "a"}}, {"language": {"target": "en"}}],
+)
+def test_bad_language_settings_leave_sheet_unchanged(sheet_client, payload) -> None:
+    url = "/api/language-settings"
+    before = sheet_client.get(url).get_json()
+    assert sheet_client.post(url, json=payload).status_code == 400
+    assert sheet_client.get(url).get_json() == before
+
+
+def test_failed_language_commit_rolls_back(sheet_client, monkeypatch) -> None:
+    from unittest.mock import Mock
+
+    from sqlalchemy.exc import SQLAlchemyError
+
+    from app.database import db
+
+    url = "/api/language-settings"
+    before = sheet_client.get(url).get_json()
+    monkeypatch.setattr(db.session, "commit", Mock(side_effect=SQLAlchemyError("internal detail")))
+    response = sheet_client.post(url, json={"language": {"target": "fr"}})
+    assert response.status_code == 500
+    assert b"internal detail" not in response.data
+    assert sheet_client.get(url).get_json() == before
+
+
+@pytest.mark.parametrize("operation", ["activate", "rename", "remove"])
+def test_missing_sheet_never_changes_active_selection(sheet_client, operation: str) -> None:
+    result = sheet_client.post(
+        f"/settings/{operation}-spreadsheet",
+        json={"spreadsheet_id": "unlinked", "new_name": "Other"},
+    )
+    assert result.get_json()["success"] is False
+    assert (
+        sheet_client.get("/api/language-settings").get_json()["metadata"]["spreadsheet_id"]
+        == "sheet_a"
+    )
+
+
+@pytest.mark.parametrize("remove_active", [True, False])
+def test_settings_after_removing_sheet(sheet_client, remove_active: bool) -> None:
+    assert sheet_client.get("/settings").status_code == 200
+    response = sheet_client.post(
+        "/settings/remove-spreadsheet",
+        json={"spreadsheet_id": "sheet_a" if remove_active else "sheet_b"},
+    )
+    assert response.get_json()["success"] is True
+    settings = sheet_client.get("/settings")
+    if remove_active:
+        assert settings.status_code == 302
+        assert settings.location == "/"
+    else:
+        assert settings.status_code == 200
