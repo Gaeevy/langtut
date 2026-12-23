@@ -7,6 +7,7 @@ from types import SimpleNamespace
 from urllib.parse import parse_qs, urlsplit
 
 import pytest
+from flask import Flask
 from playwright.sync_api import Page, Route, expect, sync_playwright
 from werkzeug.serving import make_server
 
@@ -16,15 +17,28 @@ from app.models import VerbPracticeContext
 from app.services.auth_manager import auth_manager
 from app.services.google_oauth import GoogleOAuthService
 from app.services.verbs_service import PERSON_LABELS, VerbsService
+from scripts.demo.website import demo_app
 
 
 @pytest.fixture
-def origin(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, google_oauth: GoogleOAuthService
-) -> Iterator[str]:
+def website(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    google_oauth: GoogleOAuthService,
+    request: pytest.FixtureRequest,
+) -> Iterator[Flask]:
+    if getattr(request, "param", None) == "demo":
+        with demo_app(tmp_path) as app:
+            yield app
+        return
     monkeypatch.setattr(config, "session_file_dir", str(tmp_path))
     monkeypatch.setattr(config, "allowed_hosts", ["127.0.0.1"])
-    server = make_server("127.0.0.1", 0, create_app(google_oauth=google_oauth), threaded=True)
+    yield create_app(google_oauth=google_oauth)
+
+
+@pytest.fixture
+def origin(website: Flask) -> Iterator[str]:
+    server = make_server("127.0.0.1", 0, website, threaded=True)
     origin = f"http://127.0.0.1:{server.server_port}"
     thread = Thread(target=server.serve_forever)
     thread.start()
@@ -46,6 +60,32 @@ def page(origin: str) -> Iterator[Page]:
         page.route(f"{origin}/**", lambda route: route.continue_())
         yield page
         browser.close()
+
+
+@pytest.mark.parametrize("website", ["demo"], indirect=True)
+def test_demo_study_review_and_listening(page: Page, origin: str) -> None:
+    page.goto(origin)
+    page.locator(".study-btn").first.click()
+    page.locator(".pick-one-btn").first.click()
+    expect(page.locator("#next-card-btn")).to_be_visible()
+    page.reload()
+    expect(page.locator(".feedback-card")).to_be_visible()
+    page.goto(origin)
+    page.locator(".review-btn").first.click()
+    page.locator(".language-card").click()
+    page.locator("#review-remembered-btn").click()
+    expect(page).to_have_url(f"{origin}/review/card")
+    page.goto(origin)
+    # CI blocks Bootstrap's CDN, so start at the modal's listening handler.
+    page.evaluate("window.listeningManager.startListening('No café')")
+    page.locator("#startListeningBtn").click()
+    page.wait_for_function("window.ttsManager.currentAudio?.currentTime > 0")
+    page.locator("#pauseResumeBtn").click()
+    expect(page.locator("#pauseResumeBtn")).to_contain_text("Resume")
+    page.locator("#pauseResumeBtn").click()
+    expect(page.locator("#pauseResumeBtn")).to_contain_text("Pause")
+    page.locator("#listeningModal").dispatch_event("hidden.bs.modal")
+    page.wait_for_function("!window.listeningManager.isPlaying")
 
 
 def test_sign_in_redirect(page: Page, origin: str) -> None:

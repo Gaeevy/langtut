@@ -37,6 +37,7 @@
                 <path d="M16 11h11m-11 5h8m-8 5h5" stroke="white" stroke-width="2.4" stroke-linecap="round"/>
             </svg>
             LangTut
+            {% if config.LOCAL_DEMO %}<small>Demo · local data · test tones</small>{% endif %}
         </header>
         <main class="card-container">
             {% block content %}{% endblock %}
