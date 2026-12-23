@@ -1,7 +1,7 @@
 {
-  "name": "Language Learning App",
-  "short_name": "LangTutor",
-  "description": "Practice vocabulary in ANKI style",
+  "name": "LangTut",
+  "short_name": "LangTut",
+  "description": "Practice vocabulary and irregular verbs",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#f5f5f5",

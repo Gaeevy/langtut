@@ -1,70 +1,214 @@
-/* Custom styles for the language learning app */
-
-body {
-    font-family: 'Arial', sans-serif;
-    padding-top: 20px;
-    background-color: #f5f5f5;
+:root {
+    --brand: #355f9f;
+    --link: #355f9f;
+    --ink: #1d304b;
+    --muted: #52657d;
+    --surface: #fff;
+    --line: #dce5ef;
+    --canvas: #f2f6fa;
 }
 
-/* App Header with Pinyon Script */
+@media (prefers-color-scheme: dark) {
+    :root {
+        --link: #a6caff;
+        --ink: #eef4fc;
+        --muted: #c1ccdc;
+        --surface: #202c3f;
+        --line: #40516a;
+        --canvas: #141e2e;
+    }
+}
+
+body {
+    margin: 0;
+    font: 1rem/1.5 system-ui, sans-serif;
+    color: var(--ink);
+    background: var(--canvas);
+}
+
+.app-shell, .app-shell * {
+    box-sizing: border-box;
+}
+
+.app-shell {
+    padding-block: clamp(1rem, 5vh, 4rem);
+    margin-inline: auto;
+}
+
 .app-header {
-    font-family: 'Pinyon Script', cursive;
-    font-size: 1.8rem;
-    font-weight: 400;
-    color: #6c757d;
-    margin-bottom: 1rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: .55rem;
+    margin-bottom: 1.4rem;
+    font-size: 1.45rem;
+    font-weight: 750;
+    letter-spacing: -.05em;
 }
 
 .card-container {
-    max-width: 800px;
-    margin: 0 auto;
-    padding: 20px;
-    border-radius: 10px;
-    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
-    background-color: white;
+    max-width: 900px;
+    margin-inline: auto;
+    padding: clamp(1rem, 4vw, 2.5rem);
+    border: 1px solid var(--line);
+    border-radius: 20px;
+    box-shadow: 0 12px 36px #1934520a;
+    background: var(--surface);
 }
 
-.language-card {
-    padding: 30px;
-    border-radius: 8px;
-    background-color: #f8f9fa;
-    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+.welcome {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    align-items: center;
+    gap: 2rem;
 }
 
-.card-word {
-    font-size: 2rem;
-    font-weight: bold;
-    color: #333;
+.welcome-copy {
+    padding: 1rem;
+    max-width: 25rem;
 }
 
-.card-example {
-    font-style: italic;
-    color: #666;
-    margin-top: 10px;
+.welcome h1, .setup-panel h1 {
+    margin: 0;
+    font-size: clamp(2rem, 4vw, 3.25rem);
+    line-height: 1.06;
+    font-weight: 750;
+    letter-spacing: -.045em;
+    text-wrap: balance;
+}
+
+.welcome p, .setup-panel p {
+    margin: 1rem 0 1.5rem;
+    color: var(--muted);
+}
+
+.welcome small {
+    display: block;
+    margin-top: .9rem;
+    color: var(--muted);
+    font-size: .875rem;
+}
+
+.welcome .sign-in-link {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: .65rem;
+    padding: .85rem;
+    font-weight: 600;
+    font-size: 1rem;
+}
+
+.sample-deck {
+    display: grid;
+    place-items: center;
+    padding: 3rem 1rem;
+    background: radial-gradient(#355f9f20 1px, transparent 1px) 0 0 / 16px 16px, #e6f1fa;
+    border-radius: 14px;
+}
+
+.sample-card {
+    position: relative;
+    isolation: isolate;
+    width: min(81%, 15rem);
+    padding: 1.4rem;
+    text-align: center;
+    color: #355f9f;
+}
+
+.sample-card::before, .sample-card::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: 16px;
+    box-shadow: 0 8px 18px #1934521a;
+    background: #78ccbc;
+    transform: rotate(-9deg);
+}
+
+.sample-card::after {
+    background: white;
+    transform: rotate(3deg);
+}
+
+.sample-label {
+    display: flex;
+    justify-content: space-between;
+    font-size: .75rem;
+    font-weight: 700;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+}
+
+.sample-card svg {
+    display: block;
+    width: 100%;
+    margin: 1.1rem auto .5rem;
+}
+
+.sample-card strong {
+    display: block;
+    font: bold 2.3rem/1.2 Georgia, serif;
+    color: #1d304b;
+}
+
+.setup-panel {
+    max-width: 38rem;
+    margin-inline: auto;
+    text-align: center;
+}
+
+.setup-panel h1 {
+    font-size: clamp(1.65rem, 3vw, 2.1rem);
+}
+
+.sheet-guide, .connection-note {
+    margin-top: 1.5rem;
+    border-top: 1px solid var(--line);
+    padding-top: 1.25rem;
+}
+
+.account-menu {
+    margin-top: 1rem;
+    color: var(--muted);
+    text-align: center;
+}
+
+.account-menu summary {
+    cursor: pointer;
+    padding: .6rem;
+    font-weight: 500;
+}
+
+.account-menu form {
+    display: inline-block;
+    margin: .25rem;
+    max-width: 100%;
+}
+
+.sheet-guide { text-align: left; }
+.sheet-guide a { color: var(--link); }
+.sheet-guide summary { cursor: pointer; font-weight: 600; }
+.sheet-guide dl { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; }
+.sheet-guide dd { margin: 0; }
+
+@media (max-width: 768px) {
+    .welcome {
+        grid-template-columns: 1fr;
+        text-align: center;
+        gap: 1.25rem;
+    }
+    .welcome-copy { margin: auto; padding: .5rem; }
+    .sample-deck { grid-row: 1; padding: 1.5rem 0; }
+    .sample-card { padding: .8rem; width: min(75%, 12rem); }
+    .sample-card svg { width: 7rem; margin: .4rem auto; }
+    .sample-card strong { font-size: 1.7rem; }
+    .app-shell { padding-block: 1rem; }
 }
 
 .progress-container {
     margin: 15px 0;
-}
-
-.btn-primary {
-    background-color: #4a6da7;
-    border-color: #4a6da7;
-}
-
-.btn-primary:hover {
-    background-color: #3a5a8f;
-    border-color: #3a5a8f;
-}
-
-.btn-success {
-    background-color: #5cb85c;
-    border-color: #5cb85c;
-}
-
-.btn-danger {
-    background-color: #d9534f;
-    border-color: #d9534f;
 }
 
 .answer-input {
@@ -108,14 +252,6 @@ body {
 
 /* Responsive adjustments */
 @media (max-width: 768px) {
-    .card-container {
-        padding: 15px;
-    }
-
-    .card-word {
-        font-size: 1.8rem;
-    }
-
     .stat-number {
         font-size: 2.5rem;
     }

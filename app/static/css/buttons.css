@@ -59,19 +59,20 @@ a.btn:hover {
    ========================================================================== */
 
 .btn-primary {
-    background-color: rgba(79, 172, 254, 0.12) !important;
-    border-color: rgba(79, 172, 254, 0.4) !important;
-    color: #1976d2 !important;
-    border-width: 1.5px !important;
+    background: var(--brand);
+    border: 1px solid var(--brand);
+    color: white;
 }
 
-.btn-primary:hover,
-.btn-primary:focus {
-    background-color: rgba(79, 172, 254, 0.2) !important;
-    border-color: rgba(79, 172, 254, 0.6) !important;
-    color: #1565c0 !important;
-    transform: translateY(-1px);
-    box-shadow: 0 2px 8px rgba(79, 172, 254, 0.2);
+.btn-primary:hover, .btn-primary:focus-visible {
+    background: #264b84;
+    border-color: #264b84;
+    color: white;
+}
+
+.btn:focus-visible, summary:focus-visible {
+    outline: 3px solid #5594df;
+    outline-offset: 3px;
 }
 
 /* ==========================================================================
@@ -82,7 +83,7 @@ a.btn:hover {
 .btn-outline-secondary {
     background-color: rgba(108, 117, 125, 0.05) !important;
     border-color: rgba(108, 117, 125, 0.3) !important;
-    color: #6c757d !important;
+    color: var(--muted) !important;
     border-width: 1.5px !important;
 }
 
@@ -90,7 +91,7 @@ a.btn:hover {
 .btn-outline-secondary:hover {
     background-color: rgba(108, 117, 125, 0.1) !important;
     border-color: rgba(108, 117, 125, 0.4) !important;
-    color: #495057 !important;
+    color: var(--ink) !important;
     transform: translateY(-1px);
     box-shadow: 0 2px 8px rgba(108, 117, 125, 0.15);
 }
@@ -177,7 +178,7 @@ button[title*="pronunciation"] {
 button[title*="pronunciation"]:hover {
     background-color: rgba(108, 117, 125, 0.08) !important;
     border-color: rgba(108, 117, 125, 0.35) !important;
-    color: #6c757d !important;
+    color: var(--muted) !important;
     transform: translateY(-1px);
     box-shadow: 0 1px 4px rgba(108, 117, 125, 0.1) !important;
 }
@@ -207,61 +208,29 @@ button[title*="pronunciation"]:hover {
    Pastel Action Buttons (Study/Listen/Review)
    ========================================================================== */
 
-.study-btn,
-.listen-btn,
-.review-btn {
-    min-width: 85px;
-    font-weight: 500;
-    transition: all 0.2s ease;
-    border-width: 1.5px !important;
+.set-actions .btn {
+    color: var(--action-color);
+    background-color: var(--action-bg);
+    border: 1px solid color-mix(in srgb, var(--action-color) 35%, transparent);
 }
 
-/* Study - Purple pastel */
+.set-actions .btn:hover {
+    background-color: color-mix(in srgb, var(--action-color) 10%, var(--action-bg));
+}
+
 .pastel-study {
-    background-color: rgba(138, 43, 226, 0.05) !important;
-    border-color: #b19cd9 !important;
-    color: #6a4c93 !important;
+    --action-color: #593a87;
+    --action-bg: #f5f0ff;
 }
 
-.pastel-study:hover {
-    transform: translateY(-1px);
-    box-shadow: 0 4px 12px rgba(138, 43, 226, 0.25);
-    background-color: rgba(138, 43, 226, 0.1) !important;
-    border-color: #9c27b0 !important;
-    color: #6a4c93 !important;
-    text-decoration: none;
-}
-
-/* Listen - Green pastel */
 .pastel-listen {
-    background-color: rgba(72, 187, 120, 0.05) !important;
-    border-color: #81c784 !important;
-    color: #388e3c !important;
+    --action-color: #196840;
+    --action-bg: #ecf8f2;
 }
 
-.pastel-listen:hover {
-    transform: translateY(-1px);
-    box-shadow: 0 4px 12px rgba(72, 187, 120, 0.25);
-    background-color: rgba(72, 187, 120, 0.1) !important;
-    border-color: #4caf50 !important;
-    color: #2e7d32 !important;
-    text-decoration: none;
-}
-
-/* Review - Coral pastel */
 .pastel-review {
-    background-color: rgba(255, 154, 158, 0.05) !important;
-    border-color: #ffab91 !important;
-    color: #d84315 !important;
-}
-
-.pastel-review:hover {
-    transform: translateY(-1px);
-    box-shadow: 0 4px 12px rgba(255, 154, 158, 0.25);
-    background-color: rgba(255, 154, 158, 0.1) !important;
-    border-color: #ff7043 !important;
-    color: #bf360c !important;
-    text-decoration: none;
+    --action-color: #983811;
+    --action-bg: #fff1ea;
 }
 
 /* ==========================================================================

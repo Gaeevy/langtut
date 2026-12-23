@@ -1,81 +1,36 @@
 {% extends "base.html" %}
-
-{% block title %}Setup Your Spreadsheet{% endblock %}
+{% block title %}Get started{% endblock %}
 
 {% block content %}
-<div class="container">
-    <div class="row justify-content-center">
-        <div class="col-md-8 text-center">
-        {% if sheets_connected %}
-            <h2 class="mb-4">📊 Set Up Your Learning Spreadsheet</h2>
-
-            <div class="alert alert-success mb-4">
-                <h5>✅ You're logged in with Google!</h5>
-                <p>Link your vocabulary spreadsheet below to start learning.</p>
-            </div>
-
-            {% include "_spreadsheet_toolbar.html" %}
-
-            <!-- Instructions -->
-            <div class="card mt-4">
-                <div class="card-header">
-                    <h5>📝 Don't have a spreadsheet yet?</h5>
-                </div>
-                <div class="card-body text-start">
-                    <p>Create a Google Sheets spreadsheet with this structure:</p>
-                    <div class="table-responsive">
-                        <table class="table table-sm">
-                            <thead>
-                                <tr>
-                                    <th>Column A</th>
-                                    <th>Column B</th>
-                                    <th>Column C</th>
-                                    <th>Column D</th>
-                                    <th>Column E</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                <tr>
-                                    <td><strong>id</strong></td>
-                                    <td><strong>word</strong></td>
-                                    <td><strong>translation</strong></td>
-                                    <td>equivalent</td>
-                                    <td>example</td>
-                                </tr>
-                                <tr class="text-muted">
-                                    <td>1</td>
-                                    <td>olá</td>
-                                    <td>hello</td>
-                                    <td>hi</td>
-                                    <td>Olá, como está?</td>
-                                </tr>
-                                <tr class="text-muted">
-                                    <td>2</td>
-                                    <td>obrigado</td>
-                                    <td>thank you</td>
-                                    <td>thanks</td>
-                                    <td>Obrigado pela ajuda!</td>
-                                </tr>
-                            </tbody>
-                        </table>
-                    </div>
-                    <div class="alert alert-info">
-                        <strong>Tip:</strong> Make sure your spreadsheet is shared with your Google account and has at least the required columns: <code>id</code>, <code>word</code>, and <code>translation</code>.
-                    </div>
-                    <a href="https://docs.google.com/spreadsheets/create" target="_blank" class="btn btn-outline-success">
-                        ➕ Create New Google Sheet
-                    </a>
-                </div>
-            </div>
-        {% else %}
-            <h2 class="mb-4">Google Sheets is disconnected</h2>
-            <a href="{{ url_for('verbs.index') }}" class="btn btn-primary">Practice irregular verbs</a>
-            <p class="mt-3 mb-0">Connect Google Sheets to learn vocabulary from your spreadsheets.</p>
-        {% endif %}
-            {% include "_account_actions.html" %}
+<section class="setup-panel">
+    {% if sheets_connected %}
+        <h1>Set Up Your Learning Spreadsheet</h1>
+        <p>Paste a Google Sheets link or ID. Each worksheet becomes a vocabulary set.</p>
+        {% include "_spreadsheet_toolbar.html" %}
+        <details class="sheet-guide">
+            <summary>How to prepare a spreadsheet</summary>
+            <p>Put headings in row 1. Start each card with a unique number in column A.
+                Include an example in E so the row extends through at least five columns.</p>
+            <dl>
+                <dt>A · ID</dt><dd>1</dd>
+                <dt>B · Word</dt><dd lang="pt">olá</dd>
+                <dt>C · Translation</dt><dd>hello</dd>
+                <dt>D · Equivalent</dt><dd>hi</dd>
+                <dt>E · Example</dt><dd lang="pt">Olá, como está?</dd>
+                <dt>F · Translation</dt><dd>Hello, how are you?</dd>
+            </dl>
+            <p>Leave G–J for progress. Use a spreadsheet you can edit with the connected account.</p>
+            <a href="https://docs.google.com/spreadsheets/create" target="_blank" rel="noopener noreferrer">Create a Google Sheet ↗</a>
+        </details>
+    {% else %}
+        <h1>Start practicing</h1>
+        <p>Irregular verbs are ready to practice without a spreadsheet.</p>
+        <a href="{{ url_for('verbs.index') }}" class="btn btn-primary">Practice irregular verbs</a>
+        <div class="connection-note">
+            <strong>Google Sheets is disconnected</strong>
+            <p>Connect your account to study vocabulary from a spreadsheet.</p>
         </div>
-    </div>
-</div>
-
-
+    {% endif %}
+    {% include "_account_actions.html" %}
+</section>
 {% endblock %}

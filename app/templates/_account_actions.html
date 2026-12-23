@@ -1,7 +1,9 @@
 <div class="mt-4">
     {% include "_unfinished_sessions.html" %}
-    <div class="d-flex flex-wrap gap-2 justify-content-center">
-        {% include "_connect_google_sheets.html" %}
+    {% if not sheets_connected %}{% include "_connect_google_sheets.html" %}{% endif %}
+    <details class="account-menu">
+        <summary>Account settings</summary>
+        {% if sheets_connected %}{% include "_connect_google_sheets.html" %}{% endif %}
         <form method="post" action="{{ url_for('auth.logout') }}">
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
             <button type="submit" class="btn btn-secondary btn-sm">Log out</button>
@@ -16,5 +18,5 @@
                 <button type="submit" class="btn btn-outline-secondary btn-sm">Disconnect Google Sheets</button>
             </form>
         {% endif %}
-    </div>
+    </details>
 </div>

@@ -33,7 +33,9 @@ def auth_app(tmp_path, monkeypatch, google_oauth):
     db.init_app(app)
     with app.app_context():
         db.create_all()
-    return app
+        engine = db.engine
+    yield app
+    engine.dispose()
 
 
 @pytest.fixture

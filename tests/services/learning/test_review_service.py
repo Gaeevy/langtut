@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from datetime import datetime
 
+import pytest
+
 from app.models import CardSet, Levels
 from app.services.learning.review_service import ReviewOutcome, ReviewService
 from tests.conftest import make_card
@@ -233,3 +235,41 @@ def test_failed_early_end_keeps_review_session(request_context, monkeypatch):
     assert result.success is False
     assert service.has_active_session() is True
     assert service.session.get_current_index() == 1
+
+
+@pytest.mark.parametrize(
+    ("direction", "start", "end"),
+    [
+        ("prev", 0, 2),
+        ("next", 2, 0),
+        ("next", 0, 1),
+        ("prev", 2, 1),
+        ("unknown", 1, 1),
+    ],
+)
+def test_review_navigation_wraps_without_changing_cards(
+    request_context, direction: str, start: int, end: int
+) -> None:
+    service = ReviewService()
+    service.session.initialize([make_card(id=i) for i in range(1, 4)], "Words", 42)
+    service.session.set_index(start)
+    before = service.session.get_all_cards()
+    assert service.navigate(direction) is (direction != "unknown")
+    context = service.get_current_card_context()
+    assert context.index == end
+    assert context.card["id"] == end + 1
+    assert service.session.get_all_cards() == before
+
+
+@pytest.mark.parametrize("card_set", [None, CardSet(name="Words", gid=42, cards=[])])
+def test_missing_or_empty_review_set_does_not_start_session(
+    request_context, monkeypatch, card_set
+) -> None:
+    monkeypatch.setattr(
+        "app.services.learning.review_service.read_card_set", lambda **kwargs: card_set
+    )
+    service = ReviewService()
+    assert not service.start_session("Words", "sheet", user_id=7).success
+    assert service.get_current_card_context() is None
+    assert not service.navigate("next")
+    assert not service.record_review(ReviewOutcome.REMEMBERED, "sheet", user_id=7).success

@@ -36,7 +36,7 @@ class _AccessToken:
     expiry: datetime
 
     @classmethod
-    def from_credentials(cls, credentials: Credentials) -> "_AccessToken | None":
+    def from_credentials(cls, credentials: Credentials) -> _AccessToken | None:
         expiry = credentials.expiry
         if not credentials.token or expiry is None:
             return None

@@ -8,39 +8,63 @@
    ========================================================================== */
 
 .card {
-    border: 1px solid #f0f0f0;
-    box-shadow: 0 2px 8px rgba(0,0,0,0.08);
-    transition: all 0.2s ease;
-    background: linear-gradient(135deg, rgba(255,255,255,0.9) 0%, rgba(248,249,250,0.9) 100%);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    background: var(--surface);
+    color: var(--ink);
 }
 
-.card:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 4px 16px rgba(0,0,0,0.12);
+.set-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+    gap: 1rem;
+    margin-block: 1rem 1.5rem;
+}
+
+.set-empty { grid-column: 1 / -1; }
+.set-item, .set-actions > * { min-width: 0; }
+.vocabulary-set .card-body {
+    display: flex;
+    flex-direction: column;
+    padding: 1rem;
+    overflow-wrap: anywhere;
+}
+
+.vocabulary-set .card-title { font-weight: 650; }
+.set-actions {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: .4rem;
+    margin-top: auto;
+}
+
+.set-actions .btn {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    flex-wrap: wrap;
+    column-gap: .4rem;
+    width: 100%;
+    min-width: 0;
+    min-height: 44px;
+    padding: .55rem .2rem;
+    font-size: .9rem;
+}
+
+@media (max-width: 420px) {
+    .set-actions .btn { flex-direction: column; }
 }
 
 /* Language card styling */
 .language-card {
-    transition: all 0.2s ease;
-    border-radius: 12px;
-    box-shadow: 0 2px 8px rgba(0,0,0,0.1);
-    background: linear-gradient(135deg,
-        rgba(255,255,255,0.95) 0%,
-        rgba(248,250,252,0.95) 50%,
-        rgba(243,246,251,0.95) 100%);
-    border: 1px solid rgba(0,0,0,0.05);
-}
-
-.language-card:hover {
-    box-shadow: 0 4px 16px rgba(0,0,0,0.15);
-    transform: translateY(-1px);
+    background: #f6f9fc;
 }
 
 /* Card typography */
 .card-translation-main {
     font-size: 2rem;
     font-weight: 600;
-    color: #2c3e50;
+    color: var(--ink);
     margin-bottom: 1rem;
 }
 
@@ -49,26 +73,26 @@
     font-size: 1.35rem;
     font-weight: 700;
     line-height: 1.35;
-    color: #2c3e50;
+    color: var(--ink);
     margin-bottom: 0.75rem;
 }
 
 .card-word-main {
     font-size: 2.5rem;
     font-weight: 700;
-    color: #2c3e50;
+    color: var(--ink);
     text-shadow: 0 1px 3px rgba(0,0,0,0.1);
 }
 
 .card-example {
     font-size: 1.1rem;
     line-height: 1.5;
-    color: #495057;
+    color: var(--muted);
+    margin-top: 10px;
     font-style: italic;
 }
 
 .card-example-translation {
-    font-size: 0.95rem;
     opacity: 0.75;
     font-style: italic;
 }
@@ -85,26 +109,18 @@
     border-radius: 8px;
 }
 
-/* Pastel badge colors */
-.pastel-badge-blue {
-    background-color: rgba(79, 172, 254, 0.15) !important;
-    color: #1565c0 !important;
-    border: 1px solid rgba(79, 172, 254, 0.3);
+/* Set statistics */
+.vocabulary-set .badge {
     font-weight: 500;
+    background: var(--canvas);
+    color: var(--muted);
+    border: 1px solid var(--line);
 }
 
-.pastel-badge-purple {
-    background-color: rgba(156, 39, 176, 0.15) !important;
-    color: #6a1b9a !important;
-    border: 1px solid rgba(156, 39, 176, 0.3);
-    font-weight: 500;
-}
-
-.pastel-badge-coral {
-    background-color: rgba(255, 112, 67, 0.15) !important;
-    color: #d84315 !important;
-    border: 1px solid rgba(255, 112, 67, 0.3);
-    font-weight: 500;
+.vocabulary-set .pastel-badge-coral {
+    color: #983811;
+    background: #fff1ea;
+    border-color: #ffc9ad;
 }
 
 /* ==========================================================================
@@ -471,8 +487,8 @@
     padding: 0.85rem 1rem;
     border-radius: 10px;
     border: 2px solid rgba(0, 0, 0, 0.08);
-    background: rgba(255, 255, 255, 0.9);
-    color: #2c3e50;
+    background: var(--surface);
+    color: var(--ink);
     font-size: 1rem;
     font-weight: 500;
     cursor: pointer;
@@ -520,7 +536,7 @@
 
 .pick-one-btn.selected {
     border-color: #7c4dff;
-    background: rgba(124, 77, 255, 0.1);
+    background: #f0ebff;
     color: #5e35b1;
 }
 
@@ -541,7 +557,7 @@
     flex-wrap: wrap;
     gap: 0.4rem;
     align-items: center;
-    background: rgba(248, 250, 252, 0.8);
+    background: var(--canvas);
     margin-bottom: 0.75rem;
     transition: border-color 0.2s;
     cursor: default;
@@ -564,8 +580,8 @@
     padding: 0.45rem 0.85rem;
     border-radius: 8px;
     border: 1.5px solid rgba(0, 0, 0, 0.12);
-    background: rgba(255, 255, 255, 0.95);
-    color: #2c3e50;
+    background: var(--surface);
+    color: var(--ink);
     font-size: 0.95rem;
     font-weight: 500;
     cursor: pointer;
@@ -583,13 +599,13 @@
 /* Tiles placed in the target area look slightly different */
 .build-target .build-tile {
     border-color: #7c4dff;
-    background: rgba(124, 77, 255, 0.08);
+    background: #f0ebff;
     color: #5e35b1;
     touch-action: none;
 }
 
 .build-target .build-tile:hover {
-    background: rgba(124, 77, 255, 0.15);
+    background: #e5dcff;
 }
 
 .build-target .build-tile.dragging {
@@ -783,19 +799,22 @@
 
 .verbs-practice-row {
     display: grid;
-    grid-template-columns: 120px 1fr minmax(1.75rem, auto);
+    grid-template-columns: 120px minmax(0, 1fr) minmax(1.75rem, auto);
     align-items: center;
     gap: 0.75rem;
 }
 
 .verbs-person-btn {
     text-align: left;
-    color: #2c3e50;
+    overflow-wrap: anywhere;
+    color: var(--ink);
     text-decoration: none;
     font-weight: 600;
 }
 
 .verbs-answer-input {
+    min-width: 0;
+    width: 100%;
     border: none;
     border-bottom: 2px solid #cbd5e1;
     border-radius: 0;
@@ -863,11 +882,24 @@
     justify-content: space-between;
     align-items: center;
     padding: 0.9rem 0;
-    background: linear-gradient(180deg, rgba(255, 255, 255, 0.88), #fff);
+    background: var(--surface);
 }
 
 @media (max-width: 768px) {
     .verbs-practice-row {
-        grid-template-columns: 95px 1fr minmax(1.75rem, auto);
+        grid-template-columns: 95px minmax(0, 1fr) minmax(1.75rem, auto);
+    }
+}
+
+
+@media (prefers-color-scheme: dark) {
+    .verbs-practice-row.is-correct .verbs-answer-input:disabled {
+        background: var(--canvas);
+        color: #8de0bc;
+    }
+
+    .verbs-row-check--irregular {
+        border-color: var(--link);
+        color: var(--link);
     }
 }

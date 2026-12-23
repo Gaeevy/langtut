@@ -1,10 +1,11 @@
 // Service Worker for offline support and caching
 
-const CACHE_NAME = 'langtut-v1';
+const CACHE_NAME = 'langtut-v2';
 const urlsToCache = [
-    '/',
     '/static/offline.html',
     '/static/css/style.css',
+    '/static/css/buttons.css',
+    '/static/css/components.css',
     '/static/css/mobile.css',
     '/static/css/level-indicators.css',
     '/static/css/feedback.css',

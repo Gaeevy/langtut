@@ -57,8 +57,9 @@ def speak():
             "audio_base64": "UklGRiQAAABXQVZF..."
         }
     """
-    data = request.get_json()
-    text = data.get("text", "").strip()
+    data = request.get_json(silent=True)
+    value = data.get("text") if isinstance(data, dict) else None
+    text = value.strip() if isinstance(value, str) else ""
 
     if not text:
         return jsonify({"success": False, "error": "No text provided"}), 400
@@ -88,11 +89,13 @@ def speak():
 @auth_manager.require_auth_api
 def invalidate():
     """Delete one clip from the current user's browser/GCS cache namespace."""
-    data = request.get_json(silent=True) or {}
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict):
+        return jsonify({"success": False, "error": "JSON object required"}), 400
     text_value = data.get("text")
     spreadsheet_value = data.get("spreadsheet_id")
     sheet_value = data.get("sheet_gid")
-    text = str(text_value).strip() if text_value is not None else ""
+    text = text_value.strip() if isinstance(text_value, str) else ""
     spreadsheet_id = str(spreadsheet_value).strip() if spreadsheet_value is not None else ""
     sheet_gid = str(sheet_value).strip() if sheet_value is not None else ""
 

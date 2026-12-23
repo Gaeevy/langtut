@@ -3,7 +3,7 @@ name = "langtut"
 version = "0.1.0"
 description = "Language Learning Flashcard App with Portuguese TTS"
 authors = [{name = "Vlad Goenko", email = "vlad.goenko@gmail.com"}]
-requires-python = "==3.13.*"
+requires-python = "==3.14.*"
 dependencies = [
     "a2wsgi>=1.10,<2",
     "cryptography>=46.0.3",

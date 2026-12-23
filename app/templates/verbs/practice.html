@@ -14,7 +14,7 @@
     </div>
 
     <div class="alert alert-light border mb-4">
-        <span id="verbs-live-score">Score: 0/5</span>
+        <span id="verbs-live-score" aria-live="polite">Score: 0/5</span>
     </div>
 
     <div class="verbs-practice-list">
@@ -27,6 +27,7 @@
             </button>
             <input
                 id="form_{{ person }}"
+                aria-label="{{ person_labels[person] }}"
                 type="text"
                 class="form-control verbs-answer-input"
                 data-person="{{ person }}"
@@ -46,8 +47,11 @@
     </div>
 
     <div class="verbs-practice-footer">
-        <div class="small text-muted" id="verbs-footer-progress">0/5 correct</div>
-        <button id="verbs-next-btn" type="button" class="btn btn-primary btn-lg d-none">Next</button>
+        <div>
+            <div class="small" id="verbs-footer-progress">0/5 correct</div>
+            <div id="verbs-save-error" role="alert" hidden>Could not confirm the save. Try Next again.</div>
+        </div>
+        <button id="verbs-next-btn" type="button" class="btn btn-primary btn-lg" hidden>Next</button>
     </div>
 </div>
 {% endblock %}

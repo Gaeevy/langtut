@@ -32,7 +32,9 @@ def credentials_app(tmp_path, monkeypatch):
     db.init_app(app)
     with app.app_context():
         db.create_all()
-    return app
+        engine = db.engine
+    yield app
+    engine.dispose()
 
 
 @pytest.fixture

@@ -34,14 +34,20 @@ def upsert_forms() -> tuple[dict[str, Any], int] | dict[str, Any]:
     if not auth_manager.is_authenticated() and not _has_import_api_key():
         return jsonify({"success": False, "error": "Unauthorized"}), 401
 
-    data = request.get_json()
-    if not data:
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict) or not data:
         return jsonify({"success": False, "error": "JSON body is required"}), 400
 
     try:
         payload = VerbImportRequest(**data)
     except ValidationError as exc:
-        return jsonify({"success": False, "error": "Invalid payload", "details": exc.errors()}), 400
+        return jsonify(
+            {
+                "success": False,
+                "error": "Invalid payload",
+                "details": exc.errors(include_context=False, include_input=False),
+            }
+        ), 400
 
     result = upsert_from_import_payload(payload)
     return jsonify({"success": True, **result})
@@ -59,16 +65,20 @@ def list_tenses() -> dict[str, Any]:
 @auth_manager.require_auth_api
 def save_progress() -> tuple[dict[str, Any], int] | dict[str, Any]:
     """Persist completion timestamp for one infinitive+tense pair."""
-    data = request.get_json() or {}
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict):
+        return jsonify({"success": False, "error": "JSON object required"}), 400
     infinitive_id = data.get("infinitive_id")
     tense_id = data.get("tense_id")
-    completed = bool(data.get("completed"))
 
-    if not isinstance(infinitive_id, int) or not isinstance(tense_id, int):
+    if not all(
+        isinstance(value, int) and not isinstance(value, bool)
+        for value in (infinitive_id, tense_id)
+    ):
         return jsonify(
             {"success": False, "error": "infinitive_id and tense_id must be integers"}
         ), 400
-    if not completed:
+    if data.get("completed") is not True:
         return jsonify({"success": False, "error": "completed flag is required"}), 400
 
     service = VerbsService()

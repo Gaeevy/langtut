@@ -153,3 +153,36 @@ def test_get_spreadsheet_does_not_retry_non_authentication_error(monkeypatch, st
 
     assert gsheet.get_spreadsheet("sheet-id", user_id=7) is None
     assert credential_calls == [(7, False)]
+
+
+@pytest.mark.parametrize("values", [[], [["id", "word"]]])
+def test_empty_worksheet_has_no_cards(values) -> None:
+    assert gsheet.read_cards_from_worksheet(SimpleNamespace(get_all_values=lambda: values)) == []
+
+
+def test_worksheet_skips_invalid_rows_and_preserves_progress() -> None:
+    rows = [
+        ["id", "word", "translation", "equivalent", "example"],
+        [],
+        ["", "missing", "id", "", ""],
+        ["1", "too short"],
+        ["bad", "invalid", "id", "", ""],
+        ["2", "olá", "hello", "", "Olá!"],
+        ["3", "bad", "level", "", "", "", "2", "1", "99"],
+        [
+            "4",
+            "água",
+            "water",
+            "",
+            "Quero água.",
+            "I want water.",
+            "7",
+            "4",
+            "2",
+            "2026-01-02 03:04:05",
+        ],
+    ]
+    first, last = gsheet.read_cards_from_worksheet(SimpleNamespace(get_all_values=lambda: rows))
+    assert (first.id, first.word, first.level, first.cnt_shown) == (2, "olá", Levels.LEVEL_0, 0)
+    assert (last.id, last.cnt_shown, last.cnt_corr_answers, last.level) == (4, 7, 4, Levels.LEVEL_2)
+    assert last.last_shown.isoformat() == "2026-01-02T03:04:05"

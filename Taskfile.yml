@@ -57,8 +57,15 @@ tasks:
       LANGTUT_TTS_ENABLED: 'false'
     cmd: uv run --locked python -m pytest {{.CLI_ARGS}}
 
+  test:coverage:
+    desc: Report Python line and branch coverage for the application
+    cmds:
+      - task: test
+        vars:
+          CLI_ARGS: --cov=app --cov-branch --cov-report=term-missing:skip-covered
+
   test:browser:
-    desc: Check the login flow in Chromium
+    desc: Check login and responsive home layouts in Chromium
     env:
       LANGTUT_TTS_ENABLED: 'false'
     cmd: uv run --locked --group browser python -m pytest tests/browser/smoke.py

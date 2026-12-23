@@ -17,7 +17,8 @@ mise exec -- task setup
 mise exec -- task check
 ```
 
-Setup installs uv-managed Python, locked dependencies and Git hooks.
+Setup installs the [pinned Python version](.python-version) through uv, locked
+dependencies and Git hooks.
 [Automated checks](docs/testing.md#checks) work without Google credentials.
 
 ## Run the app
@@ -47,6 +48,7 @@ LANGTUT_TTS_ENABLED=false mise exec -- task dev
 Local defaults use `data/app.db` and `flask_session/`. For vocabulary practice,
 connect the same Google account and select a spreadsheet with the
 [expected columns](docs/architecture.md#data-ownership-and-study-state).
+Open **Account settings** on the home page to reconnect, disconnect or log out.
 
 ## Enable audio
 

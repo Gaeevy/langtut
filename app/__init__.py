@@ -76,7 +76,7 @@ def setup_middleware(app: Flask) -> None:
     setup_request_logging(app)
 
 
-def create_app(*, google_oauth: "GoogleOAuthService | None" = None) -> Flask:
+def create_app(*, google_oauth: GoogleOAuthService | None = None) -> Flask:
     """Application factory function.
 
     Creates and configures the Flask application with all necessary

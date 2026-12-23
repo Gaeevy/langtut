@@ -12,15 +12,33 @@ tools are on PATH. Otherwise prefix commands with `mise exec --`, including
 | `task check:fast` | Tool versions, local Markdown links and headings, Ruff formatting, lint, file hooks and Bandit |
 | `task test` | All default pytest tests, including template and static asset contracts |
 | `task test -- tests/routes -k learn` | A path and optional pytest flags |
+| `task test:coverage` | Report missing lines and branches under `app/` for the default suite |
 | `task format` | Apply Ruff formatting |
 | `task check:docs` | Check links in README, AGENTS and public guides |
-| `task test:browser` | Chromium sign-in handoff |
+| `task test:browser` | Chromium sign-in, responsive layouts and verb practice |
 | `task test:container` | Local Docker build, file exclusions and Railway healthcheck |
 
 Use the narrowest relevant tests first. The default suite uses synthetic Google
 clients and disables TTS initialization. Cover form and AJAX submission when
 changing learn or feedback. For playback changes, also run the
 [physical-device checklist](audio.md#manual-verification-checklist).
+
+### Coverage by behavior
+
+The [access matrix](../tests/test_route_access.py) assigns each Flask route and
+method to one policy. Public, browser login, API login and login-or-import-key
+cases are disjoint. The test compares these cases with Flask's URL map,
+excluding static files and automatic HEAD and OPTIONS. Update it when adding
+a route. Native MCP is mounted separately and has [protocol tests](../tests/test_mcp.py).
+
+| Area | Cases | Tests |
+|---|---|---|
+| Login and consent | Callbacks, expiry, logout, reconnect, failed refresh | [Login](../tests/services/test_auth_manager.py), [grants](../tests/services/test_google_credentials.py) |
+| Sheets and languages | Read rows, switch sheets, save, reject invalid settings, roll back | [Sheets](../tests/test_gsheet.py), [settings](../tests/test_spreadsheet_routes.py) |
+| Study | Answer modes, form and AJAX, navigation, early exit, retry | [Services](../tests/services/learning), [routes](../tests/routes) |
+| Audio | Disabled, cache hit, miss, voice change and provider failure | [Speech](../tests/services/test_tts_service.py), [listening](../tests/services/test_listening_cards_service.py) |
+| Verbs | Import, selection, scoring, progress and rejected writes | [Routes](../tests/test_verbs_routes.py), [service](../tests/services/test_verbs_service.py) |
+| Startup and storage | Environment overrides, host filtering, legacy migration and reruns | [Runtime](../tests/test_runtime_config.py), [migration](../tests/test_auth_migration.py) |
 
 ### Browser and container
 
@@ -34,8 +52,11 @@ task test:container
 
 The [browser test](../tests/browser/smoke.py) runs Flask on a temporary loopback
 port with isolated sessions. It clicks the login link and checks the OAuth
-redirect and identity scopes before contacting the provider. Use the
-[consent checklist](deployment.md#sign-in-and-sheets-consent-verification) for live OAuth.
+redirect and identity scopes without contacting the provider.
+At 320 and 1280 CSS pixels it exercises sign-in, disconnected Sheets, setup and
+an active sheet with a long worksheet name. A separate exercise checks all five
+verb forms, the live score and a failed progress save followed by a retry.
+External assets are blocked in CI. Use the [consent checklist](deployment.md#sign-in-and-sheets-consent-verification) for live OAuth.
 
 The [Docker test](../scripts/test-container.sh) needs a running Docker daemon.
 It builds from a disposable directory with dummy local files and starts a

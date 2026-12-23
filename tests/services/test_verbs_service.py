@@ -36,17 +36,9 @@ def _create_payload_for_dar() -> VerbImportRequest:
     )
 
 
-def test_check_answers_after_import():
+def test_check_answers_after_import(database_app: Flask) -> None:
     """Service checks answers correctly after import helper inserts rows."""
-    app = Flask(__name__)
-    app.config["TESTING"] = True
-    app.config["SQLALCHEMY_DATABASE_URI"] = "sqlite:///:memory:"
-    app.config["SQLALCHEMY_TRACK_MODIFICATIONS"] = False
-
-    db.init_app(app)
-
-    with app.app_context():
-        db.create_all()
+    with database_app.app_context():
         service = VerbsService()
 
         import_result = upsert_from_import_payload(_create_payload())
@@ -79,17 +71,9 @@ def test_check_answers_after_import():
         assert check_result.is_fully_correct is True
 
 
-def test_import_helper_updates_existing_rows():
+def test_import_helper_updates_existing_rows(database_app: Flask) -> None:
     """Second import for same key updates existing rows."""
-    app = Flask(__name__)
-    app.config["TESTING"] = True
-    app.config["SQLALCHEMY_DATABASE_URI"] = "sqlite:///:memory:"
-    app.config["SQLALCHEMY_TRACK_MODIFICATIONS"] = False
-
-    db.init_app(app)
-
-    with app.app_context():
-        db.create_all()
+    with database_app.app_context():
         upsert_from_import_payload(_create_payload())
 
         payload = _create_payload()
@@ -100,16 +84,9 @@ def test_import_helper_updates_existing_rows():
         assert result["updated_forms"] == 5
 
 
-def test_least_recently_shown_prefers_never_seen():
+def test_least_recently_shown_prefers_never_seen(database_app: Flask) -> None:
     """Least-recently-shown selection prefers verbs with no interaction row."""
-    app = Flask(__name__)
-    app.config["TESTING"] = True
-    app.config["SQLALCHEMY_DATABASE_URI"] = "sqlite:///:memory:"
-    app.config["SQLALCHEMY_TRACK_MODIFICATIONS"] = False
-    db.init_app(app)
-
-    with app.app_context():
-        db.create_all()
+    with database_app.app_context():
         service = VerbsService()
         payload_ter = upsert_from_import_payload(_create_payload())
         payload_dar = upsert_from_import_payload(_create_payload_for_dar())
@@ -131,16 +108,9 @@ def test_least_recently_shown_prefers_never_seen():
         assert next_item["id"] == payload_dar["infinitive_id"]
 
 
-def test_mark_practice_completed_upserts_one_row():
+def test_mark_practice_completed_upserts_one_row(database_app: Flask) -> None:
     """Completed practice updates one infinitive+tense interaction row."""
-    app = Flask(__name__)
-    app.config["TESTING"] = True
-    app.config["SQLALCHEMY_DATABASE_URI"] = "sqlite:///:memory:"
-    app.config["SQLALCHEMY_TRACK_MODIFICATIONS"] = False
-    db.init_app(app)
-
-    with app.app_context():
-        db.create_all()
+    with database_app.app_context():
         payload = upsert_from_import_payload(_create_payload())
         user = User(google_user_id="u-2", email="u2@example.com")
         db.session.add(user)
@@ -175,16 +145,9 @@ def test_mark_practice_completed_upserts_one_row():
         assert rows[0].shown_count == 2
 
 
-def test_list_infinitives_for_tense_returns_shown_count_for_user():
+def test_list_infinitives_for_tense_returns_shown_count_for_user(database_app: Flask) -> None:
     """Infinitive list exposes shown_count from user interaction."""
-    app = Flask(__name__)
-    app.config["TESTING"] = True
-    app.config["SQLALCHEMY_DATABASE_URI"] = "sqlite:///:memory:"
-    app.config["SQLALCHEMY_TRACK_MODIFICATIONS"] = False
-    db.init_app(app)
-
-    with app.app_context():
-        db.create_all()
+    with database_app.app_context():
         payload = upsert_from_import_payload(_create_payload())
         user = User(google_user_id="u-3", email="u3@example.com")
         db.session.add(user)

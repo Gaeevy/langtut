@@ -2,14 +2,14 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
-    <title>Language Learning App - {% block title %}Home{% endblock %}</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Home{% endblock %} · LangTut</title>
 
     <!-- PWA Meta Tags -->
     <meta name="theme-color" content="#4a6da7">
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
-    <meta name="apple-mobile-web-app-title" content="LangTutor">
+    <meta name="apple-mobile-web-app-title" content="LangTut">
     <link rel="manifest" href="{{ url_for('static', filename='manifest.json') }}">
 
     <!-- Simple favicon to avoid 404 errors -->
@@ -17,11 +17,6 @@
 
     <!-- Preconnect for performance -->
     <link rel="preconnect" href="https://cdn.jsdelivr.net">
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-
-    <!-- Google Fonts -->
-    <link href="https://fonts.googleapis.com/css2?family=Pinyon+Script&display=swap" rel="stylesheet">
 
     <!-- Stylesheets -->
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/css/bootstrap.min.css" rel="stylesheet">
@@ -33,23 +28,19 @@
     <link rel="stylesheet" href="{{ url_for('static', filename='css/level-indicators.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/feedback.css') }}">
 </head>
-<body>
-    <div class="container">
-        <div class="row">
-            <div class="col-md-12 text-center mb-3">
-                <h6 class="text-muted app-header">langtut by gaeevy</h6>
-            </div>
-        </div>
-
-        <div class="card-container">
+<body class="{% block page_class %}{% endblock %}">
+    <div class="container app-shell">
+        <header class="app-header">
+            <svg viewBox="0 0 36 36" width="32" height="32" aria-hidden="true">
+                <rect x="3" y="6" width="23" height="26" rx="5" fill="#58b9ab" transform="rotate(-12 14 19)"/>
+                <rect x="10" y="3" width="23" height="27" rx="5" fill="var(--brand)"/>
+                <path d="M16 11h11m-11 5h8m-8 5h5" stroke="white" stroke-width="2.4" stroke-linecap="round"/>
+            </svg>
+            LangTut
+        </header>
+        <main class="card-container">
             {% block content %}{% endblock %}
-        </div>
-
-        <div class="row mt-4">
-            <div class="col-md-12 text-center">
-                <p class="small text-muted">Powered by Google Sheets</p>
-            </div>
-        </div>
+        </main>
     </div>
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/js/bootstrap.bundle.min.js"></script>
