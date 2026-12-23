@@ -56,6 +56,8 @@ def page(origin: str) -> Iterator[Page]:
         browser = playwright.chromium.launch()
         page = browser.new_page(service_workers="block")
         page.set_default_timeout(5000)
+        # CI can take longer to load all page assets than to perform a UI action.
+        page.set_default_navigation_timeout(15000)
         page.route("**/*", lambda route: route.abort())
         page.route(f"{origin}/**", lambda route: route.continue_())
         yield page
@@ -124,11 +126,11 @@ def test_home_layouts(page: Page, origin: str, monkeypatch: pytest.MonkeyPatch, 
         get_all_spreadsheets=lambda: [],
     )
     monkeypatch.setattr(type(auth_manager), "user", property(lambda self: user))
-    page.reload()
+    page.reload(wait_until="domcontentloaded")
     expect(page.get_by_role("link", name="Practice irregular verbs")).to_be_visible()
     expect(page.get_by_role("button", name="Connect Google Sheets")).to_be_visible()
     user.google_sheets_connection = True
-    page.reload()
+    page.reload(wait_until="domcontentloaded")
     page.locator(".sheet-guide summary").click()
     expect(page.get_by_text("for progress", exact=False)).to_be_visible()
     assert page.evaluate("document.documentElement.scrollWidth") == width
@@ -141,7 +143,7 @@ def test_home_layouts(page: Page, origin: str, monkeypatch: pytest.MonkeyPatch, 
         name="Português" * 8, card_count=3, average_level=1, cards_to_review=lambda due: [1]
     )
     monkeypatch.setattr("app.routes.index.read_all_card_sets", lambda *args, **kwargs: [tab])
-    page.reload()
+    page.reload(wait_until="domcontentloaded")
     expect(page.locator(".set-actions .btn")).to_have_count(3)
     assert page.evaluate("document.documentElement.scrollWidth") == width
     page.locator(".account-menu summary").click()
