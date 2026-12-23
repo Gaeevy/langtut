@@ -31,9 +31,9 @@ owns enablement and runtime variables.
 From the repository root, create a disposable database and run standalone MCP.
 
 ```bash
-uv run python -m scripts.mcp_demo
+uv run --locked python -m scripts.mcp_demo
 LANGTUT_MCP_ENABLED=true LANGTUT_DATABASE_PATH=data/mcp-demo.db \
-  uv run uvicorn app.mcp_server:create_mcp_app --factory \
+  uv run --locked uvicorn app.mcp_server:create_mcp_app --factory \
   --host 127.0.0.1 --port 8001 --no-access-log
 ```
 
@@ -45,10 +45,10 @@ use the [README](../README.md#local-setup).
 In another terminal, run the smoke client and protocol tests.
 
 ```bash
-uv run python -m scripts.mcp_smoke
-uv run python -m scripts.mcp_smoke --email empty@example.com
-uv run python -m scripts.mcp_smoke --email missing@example.com
-uv run pytest tests/test_mcp.py
+uv run --locked python -m scripts.mcp_smoke
+uv run --locked python -m scripts.mcp_smoke --email empty@example.com
+uv run --locked python -m scripts.mcp_smoke --email missing@example.com
+task test -- tests/test_mcp.py
 ```
 
 The default learner returns `Portuguese basics` and `Travel`. The other calls return
@@ -56,7 +56,7 @@ an empty library and `user_not_found`. The client initializes MCP, discovers the
 and prints its structured result.
 
 For combined local website/MCP testing, set `LANGTUT_MCP_ENABLED=true` on the
-[standard launcher](../README.md#local-setup), then call the smoke client with
+[standard launcher](../README.md#run-the-app), then call the smoke client with
 `--url http://127.0.0.1:8080/mcp`. The combined app needs its normal OAuth configuration.
 Use a synthetic database or a test user's email for the lookup.
 
@@ -65,7 +65,7 @@ Use a synthetic database or a test user's email for the lookup.
 Take the target from gitignored `operations.local.md`.
 
 ```bash
-uv run python -m scripts.mcp_smoke \
+uv run --locked python -m scripts.mcp_smoke \
   --url https://YOUR_DEPLOYMENT_HOSTNAME/mcp --email your-test-user@example.com
 ```
 

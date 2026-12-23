@@ -31,7 +31,7 @@ and Google OAuth, while database initialization belongs to the combined factory.
 | `config/languages.yaml` | TTS language and voice pairs |
 | `scripts/migrate_auth.py`, `tests/` | Auth migration and automated verification |
 
-[AGENTS.md](../AGENTS.md) owns implementation rules and required checks.
+[AGENTS.md](../AGENTS.md) owns implementation rules. See [testing](testing.md#checks) for checks.
 
 ## Data ownership and study state
 

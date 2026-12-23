@@ -1,20 +1,21 @@
 # Documentation
 
-Each topic has one primary reference. Update that reference when behavior changes,
-then link to it from setup guides and plans.
+## Run and develop
 
-| Reference | Owns |
+| Task | Start here |
 |---|---|
-| [Project README](../README.md) | Local installation, credentials setup, and startup |
-| [Architecture](architecture.md) | Current code, data ownership, login sessions, and Sheets connections |
-| [Deployment](deployment.md) | Runtime configuration, auth migration/rollback, and release verification |
-| [Audio](audio.md) | Playback contracts, caches, and physical-device checks |
-| [MCP](mcp.md) | Public tool contract, smoke tests, and private-MCP remaining work |
-| [Agent guide](../AGENTS.md) | Coding rules, verification commands, and operational permissions |
-| [AI-native roadmap](ai-native-mcp.md) | Proposed vocabulary storage, import, and ChatGPT authoring work |
-| [Path to GA](path-to-ga.md) | Proposed onboarding, product decisions, beta, and iPhone release gates |
+| Install tools and start LangTut | [Setup](../README.md#local-setup) · [Google sign-in](../README.md#run-the-app) · [Audio credentials](../README.md#enable-audio) |
+| Run checks or change dependencies | [Tests](testing.md#checks) · [Toolchain](testing.md#toolchain-and-dependencies) · [Hooks](testing.md#git-hooks) |
+| Work on the app | [Code map](architecture.md#runtime-and-code-map) · [Data ownership](architecture.md#data-ownership-and-study-state) · [Login and Sheets](architecture.md#identity-sessions-and-sheets-access) |
+| Debug playback | [Mobile autoplay](audio.md#mobile-autoplay) · [Caching](audio.md#caching) · [Device checks](audio.md#manual-verification-checklist) |
+| Try the public MCP demo | [Tool contract](mcp.md#tool-contract) · [Local testing](mcp.md#local-testing) |
+| Prepare a release | [CI](testing.md#continuous-integration) · [Railway](deployment.md#runtime-and-configuration) · [Verification](deployment.md#healthcheck-and-release-verification) · [Auth migration](deployment.md#auth-cutover) |
 
-Current-code documentation describes the checkout. Roadmaps describe proposed work.
-Production status requires a deployment check. Gitignored `operations.local.md` owns
-private targets and local CLI context; `credentials.md`, when present, records local
-credential choices. Keep their private details out of tracked documentation.
+[AGENTS.md](../AGENTS.md) covers project rules and operational permissions.
+Keep private targets in gitignored `operations.local.md` and local credential
+choices in gitignored `credentials.md`. Verify production separately.
+
+## Proposals
+
+- [AI-native vocabulary and MCP](ai-native-mcp.md) covers private access, vocabulary storage and ChatGPT authoring.
+- [Path to GA](path-to-ga.md) covers onboarding, beta, public release and iPhone options.

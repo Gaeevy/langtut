@@ -64,3 +64,10 @@ verbs*.json
 
 # Local learning material and OAuth experiments
 /.clanker/
+
+# Local development and test output
+.venv/
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/

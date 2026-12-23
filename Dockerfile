@@ -1,32 +1,20 @@
-# Multi-stage Dockerfile for Railway deployment with uv
-FROM python:3.13-slim AS builder
+FROM python:3.13-slim AS base
+FROM ghcr.io/astral-sh/uv:0.13.16 AS uv
 
-# Install uv
-COPY --from=ghcr.io/astral-sh/uv:latest /uv /usr/local/bin/uv
-
+FROM base AS builder
 WORKDIR /app
+COPY --from=uv /uv /usr/local/bin/uv
+COPY .python-version pyproject.toml uv.lock ./
+RUN uv sync --locked --no-dev --no-managed-python --no-cache
 
-# Install dependencies
-COPY pyproject.toml uv.lock ./
-RUN uv sync --frozen --no-dev
-
-# Production stage
-FROM python:3.13-slim
-
+FROM base
 WORKDIR /app
-
-# Copy virtual environment from builder
-COPY --from=builder /app/.venv .venv
-
-# Copy application code
-COPY . .
-
-# Create data directory for volume mount
-RUN mkdir -p /app/data
-
-# Set Python path and disable buffering
 ENV PATH="/app/.venv/bin:$PATH" \
     PYTHONUNBUFFERED=1
-
-# Start the combined Flask/MCP service; serve.py reads the environment-specific config.
+COPY --from=builder /app/.venv .venv
+COPY app/ app/
+COPY config/ config/
+COPY scripts/migrate_auth.py scripts/
+COPY settings.toml asgi.py serve.py ./
+RUN mkdir -p /app/data
 CMD ["python", "serve.py"]

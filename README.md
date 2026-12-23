@@ -1,60 +1,66 @@
 # LangTut
 
-Python 3.13 Flask app for vocabulary practice with Google Sheets, irregular verbs,
-and Google Cloud text-to-speech. The browser interface uses Jinja and vanilla JavaScript.
-
-Sign in with Google to practice irregular verbs. Choose **Connect Google Sheets** to
-use vocabulary spreadsheets from the same Google account. You can study and review
-cards by worksheet, or listen to their words and examples.
+Practice irregular verbs after signing in with Google. Connect Google Sheets to
+study vocabulary, review cards by worksheet, or listen to words and examples.
+LangTut serves Jinja pages and vanilla JavaScript through Flask. A single Uvicorn
+process also hosts the optional [MCP demo](docs/mcp.md).
 
 ## Local setup
 
-Install Python 3.13 and `uv`, and create a Google OAuth web client.
-Run from the repository root.
+Run from the repository root. On macOS, install mise with `brew install mise`.
+If your shell already activates the [pinned tools](.tool-versions), omit the
+`mise exec --` prefix throughout.
 
-```bash
-uv sync --extra dev
-cp .secrets.toml.example .secrets.toml
-uv run pre-commit install -t pre-commit -t pre-push
+```sh
+mise install
+mise exec -- task setup
+mise exec -- task check
 ```
 
-Save the OAuth client JSON as `credentials/client_secret.json`, then fill the
-Fernet encryption key in `.secrets.toml`. Set a stable Flask `SECRET_KEY` there to
-preserve session signing across restarts. The example file includes key-generation
-commands. Keep these files outside version control.
+Setup installs uv-managed Python, locked dependencies and Git hooks.
+[Automated checks](docs/testing.md#checks) work without Google credentials.
 
-Register both redirect URIs on the Google OAuth client.
+## Run the app
 
-- `http://localhost:8080/oauth2callback`
-- `http://127.0.0.1:8080/oauth2callback`
+For a new checkout, create the local configuration once.
 
-For local TTS and audio caching, install the Google Cloud CLI and configure user
-Application Default Credentials (ADC).
+```sh
+mkdir -p credentials
+cp -n .secrets.toml.example .secrets.toml
+```
 
-```bash
+1. Create a Google OAuth web client. Register both redirect URIs.
+   - `http://localhost:8080/oauth2callback`
+   - `http://127.0.0.1:8080/oauth2callback`
+2. Save its JSON as `credentials/client_secret.json`. Use the commands in
+   [the example](.secrets.toml.example) to set `ENCRYPTION_KEY` and a stable
+   `SECRET_KEY` in `.secrets.toml`. Keep both files private.
+3. For an existing legacy database, follow the [auth cutover](docs/deployment.md#auth-cutover)
+   before starting. The launcher creates tables for a new installation.
+
+Start without audio and open [localhost:8080](http://localhost:8080).
+
+```sh
+LANGTUT_TTS_ENABLED=false mise exec -- task dev
+```
+
+Local defaults use `data/app.db` and `flask_session/`. For vocabulary practice,
+connect the same Google account and select a spreadsheet with the
+[expected columns](docs/architecture.md#data-ownership-and-study-state).
+
+## Enable audio
+
+The Google Cloud CLI configures Application Default Credentials (ADC) for speech
+and cache access. Browser sign-in independently grants access to Google Sheets.
+
+```sh
 gcloud auth application-default login
 gcloud auth application-default set-quota-project YOUR_GCP_PROJECT_ID
+mise exec -- task dev
 ```
 
-The account needs TTS/GCS access and permission to use the quota project. Leave
-`google_cloud_service_account_file` and `google_cloud_service_account_json` unset,
-including environment overrides, to use ADC. Google OAuth and ADC authorize separate
-parts of the app. To run without audio, set `LANGTUT_TTS_ENABLED=false`.
+The account needs TTS and GCS access and permission to use the quota project.
+For ADC, leave `google_cloud_service_account_file` and
+`google_cloud_service_account_json` unset, including environment overrides.
 
-Before upgrading an existing database, follow the [auth cutover](docs/deployment.md#auth-cutover).
-For a new installation, the combined launcher creates the SQLite tables.
-
-```bash
-uv run python serve.py --reload
-```
-
-Open `http://localhost:8080`. Local defaults use `data/app.db` and `flask_session/`.
-
-## Development and operations
-
-[AGENTS.md](AGENTS.md) owns coding rules and verification commands.
-[Architecture](docs/architecture.md) explains persistence, login sessions, and Sheets
-connections. [Deployment](docs/deployment.md) owns Railway settings and migration
-procedures. The [MCP guide](docs/mcp.md) covers the public spreadsheet-name demo.
-
-Use the [documentation index](docs/README.md) to find audio details and future plans.
+See the [documentation index](docs/README.md) for development, testing and releases.

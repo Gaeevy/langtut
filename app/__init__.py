@@ -42,9 +42,7 @@ def configure_app(app: Flask) -> None:
     app.config["SESSION_COOKIE_HTTPONLY"] = config.session_cookie_httponly
     app.config["SESSION_COOKIE_SAMESITE"] = config.session_cookie_samesite
 
-    # Filesystem sessions need a shared, persistent directory so that all
-    # Gunicorn workers see the same session state. Create the directory eagerly
-    # to avoid a race during the first request.
+    # Create the session directory before the first request.
     if config.session_type == "filesystem":
         session_file_dir = Path(config.session_file_dir).resolve()
         session_file_dir.mkdir(parents=True, exist_ok=True)
